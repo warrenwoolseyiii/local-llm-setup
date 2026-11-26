@@ -2,6 +2,9 @@
 
 Automated setup script for converting any computer into a headless LLM inference server running Ubuntu Server 24.04 LTS.
 
+For an existing Windows development machine, see the
+[Windows Ollama sharing guide](windows-ollama-setup.md) instead.
+
 ## Prerequisites
 
 - Fresh install of **Ubuntu Server 24.04 LTS**

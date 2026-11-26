@@ -9,7 +9,7 @@ The goal is simple: keep your AI workflow fast, private where possible, and chea
 
 ## What's Inside
 
-- [llm-server-setup/](llm-server-setup/) - Ubuntu Server setup for a headless NVIDIA-based LLM box.
+- [llm-server-setup/](llm-server-setup/) - Ubuntu Server setup and a Windows Ollama sharing guide.
 - [ollama-usage/](ollama-usage/) - Model-picking and `ollama` usage guidance after the server is up.
 - [coding-env-setup/](coding-env-setup/) - Local coding-environment scripts, RTK setup, Caveman setup, and shared AI rules.
 - [plans/](plans/) - Notes and planning docs for the local LLM workflow.
@@ -19,6 +19,10 @@ The goal is simple: keep your AI workflow fast, private where possible, and chea
 ### Local LLM server setup
 
 Use the server scripts if you want a machine that can run Ollama locally, expose it safely over Tailscale, and optionally provide a browser UI through Open WebUI.
+
+For an existing Windows development machine, use the
+[Windows Ollama sharing guide](llm-server-setup/windows-ollama-setup.md) instead.
+It keeps Ollama available locally while sharing it with selected tailnet devices.
 
 Start here:
 
