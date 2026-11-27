@@ -114,6 +114,218 @@ tool calling, also vary. Test your actual harness workflow after basic chat.
 
 For a Continue example, see [Continue setup](../coding-env-setup/continue-setup.md).
 
+## 5. Headless 256K Context Setup
+
+For dedicated headless operation with 256K context support:
+
+### Environment Variables (HKCU Run)
+
+Open elevated Command Prompt or PowerShell:
+
+```powershell
+# Set OLLAMA_CONTEXT_LENGTH for 256K context
+setx OLLAMA_CONTEXT_LENGTH "262144"
+
+# Optional: 128K fallback if model doesn't support 256K
+# setx OLLAMA_CONTEXT_LENGTH "131072"
+
+# Enable flash attention for faster inference
+setx FLASH_ATTENTION "1"
+
+# Use q8_0 KV cache type (better memory efficiency)
+setx KV_CACHE_TYPE "q8_0"
+
+# Optional: Keep models alive longer (30m vs 5m default)
+# setx OLLAMA_KEEP_ALIVE "30m"
+
+# Or keep forever (-1)
+# setx OLLAMA_KEEP_ALIVE "-1"
+```
+
+**Verify HKCU Run entries**:
+
+```powershell
+reg query HKCU /v OLLAMA_CONTEXT_LENGTH
+reg query HKCU /v FLASH_ATTENTION
+reg query HKCU /v KV_CACHE_TYPE
+```
+
+### Desktop App Slider (Version-Dependent)
+
+Some Windows builds include a desktop slider for GPU memory allocation. Adjust based on:
+
+- **VRAM**: 16GB recommended minimum for 256K contexts
+- **RAM**: 32GB+ recommended
+- **Model**: qwen3.5:latest ~11GB VRAM usage (illustrative, not guaranteed)
+
+Slider settings vary by Windows build and Ollama version. Consult the Ollama release notes for your specific version.
+
+### Client num_ctx Override
+
+Some clients allow overriding context length in request options:
+
+```json
+{
+  "model": "qwen3.5:latest",
+  "options": {
+    "num_ctx": 262144
+  },
+  "messages": [...]
+}
+```
+
+### Startup Configuration
+
+#### HKCU Run Registry Entry
+
+```powershell
+# Create reversible GUI entry in HKCU Run
+New-Item -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" `
+         -Name "OllamaHeadlessServer" -Force | Out-Null
+
+Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" `
+                 -Name "OllamaHeadlessServer" `
+                 -Value '"C:\Users\<username>\.ollama\bin\OllamaHeadlessServer.exe"'
+```
+
+**Reversible**: Delete the registry key or rename it to disable:
+
+```powershell
+# Disable by renaming (preserves config)
+Rename-Item -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run\OllamaHeadlessServer" `
+            -NewName "OllamaHeadlessServer.disabled"
+```
+
+#### Startup Folder Entry (Alternative)
+
+```powershell
+# Add to startup folder (also reversible)
+$startupPath = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup"
+$exePath = '"C:\Users\<username>\.ollama\bin\OllamaHeadlessServer.exe"'
+New-Item -ItemType Directory -Force $startupPath | Out-Null
+Set-Content -Path "$startupPath\OllamaHeadlessServer.lnk" -Value $exePath
+```
+
+#### Disable Competing GUI Entry
+
+Check for existing Ollama GUI entries:
+
+```powershell
+# List all Ollama startup items
+Get-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" `
+                   -Name "*Ollama*" -ErrorAction SilentlyContinue
+Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup" |
+    Where-Object { $_.Name -like "*Ollama*" }
+```
+
+**Warning**: Only disable identified GUI entries. Do not remove unrelated tasks.
+
+#### Stop Competing Server
+
+If a competing GUI/server is running:
+
+```powershell
+# Find Ollama processes
+Get-Process -Name "ollama" -ErrorAction SilentlyContinue
+
+# Stop all Ollama instances (disruption warning)
+Stop-Process -Name "ollama" -Force
+```
+
+**Warning**: This stops all Ollama services. Models will unload and need re-download if not cached.
+
+#### Running as Ollama User Before Login
+
+The server must run as the actual Ollama user (not SYSTEM/admin) before login:
+
+```powershell
+# Path to Ollama executable (adjust for your installation)
+$exePath = '"C:\Users\<username>\.ollama\bin\OllamaHeadlessServer.exe"'
+
+# Full command with proper quoting
+& $exePath --headless --port 11434
+```
+
+**Password Prompt**: The command does not accept password arguments. Use Windows login credentials for the Ollama user account.
+
+#### Least Privilege
+
+- Run as the Ollama user account (not SYSTEM or admin)
+- Avoid overwriting unrelated tasks
+- Use least privilege principle
+
+### Model Management
+
+#### Query Available Models
+
+```powershell
+ollama list
+```
+
+#### Warm Up Models
+
+```powershell
+# Load model into memory
+ollama pull qwen3.5:latest
+ollama run qwen3.5:latest "Hello"
+
+# Verify loaded models
+ollama ps
+```
+
+#### Process Status
+
+```powershell
+# Show context and processor info
+ollama ps CONTEXT
+ollama ps PROCESSOR
+ollama ps UNTIL
+```
+
+### Modelfile Alias (Safe Dedicated Model)
+
+Create a dedicated Modelfile for 256K context models:
+
+```dockerfile
+FROM qwen3.5:latest
+PARAM num_ctx 262144
+PARAM flash_attn true
+PARAM kv_cache_type q8_0
+```
+
+Save as `Modelfile.qwen3.5-256k` and use `ollama create qwen3.5-256k -f Modelfile.qwen3.5-256k`.
+
+### Reboot Verification
+
+After reboot, verify:
+
+```powershell
+# Check HKCU Run entries
+reg query HKCU /v OLLAMA_CONTEXT_LENGTH
+
+# Verify server is running
+Get-Process -Name "ollama" -ErrorAction SilentlyContinue
+
+# Test API
+Invoke-RestMethod http://127.0.0.1:11434/api/tags
+```
+
+### Brief Rollback
+
+If issues occur, disable startup and stop server:
+
+```powershell
+# Disable HKCU Run entry
+Remove-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" `
+                     -Name "OllamaHeadlessServer" -Force
+
+# Stop Ollama processes
+Stop-Process -Name "ollama" -Force
+
+# Remove startup folder entry (if exists)
+Remove-Item "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\OllamaHeadlessServer.lnk" -ErrorAction SilentlyContinue
+```
+
 ## Security and workstation use
 
 - Limit access with [Tailscale grants or ACLs](https://tailscale.com/docs/features/access-control)
@@ -133,12 +345,34 @@ For a Continue example, see [Continue setup](../coding-env-setup/continue-setup.
 ## Troubleshooting
 
 | Symptom | Check |
-|---------|-------|
+|---------|--------------|
 | Local API fails | Start Ollama; inspect the listener and local API in step 1. Check Ollama logs under `%LOCALAPPDATA%\Ollama`. |
 | Remote timeout or connection refused | Check Tailscale status on both devices, Serve status, intended port, tailnet policy, Windows firewall, and whether incoming Tailscale connections are enabled. Verify the host is awake. |
 | HTTP 403 | Check browser-origin restrictions or Ollama's host-header protection. TCP forwarding preserves the client's HTTP Host header, which Ollama may reject even when local requests work. See the diagnostic below. |
 | Model not found | Use the exact name reported by `ollama list` on the Windows host; install the model there if needed. |
 | Slow or queued requests | Check `ollama ps`, available GPU memory, other workloads, and model size. |
+
+### Headless 256K Context Setup (Troubleshooting)
+
+For dedicated headless operation with 256K context support:
+
+- **Environment variables** (HKCU Run):
+  ```powershell
+  setx OLLAMA_CONTEXT_LENGTH "262144"
+  setx FLASH_ATTENTION "1"
+  setx KV_CACHE_TYPE "q8_0"
+  setx OLLAMA_KEEP_ALIVE "30m"
+  ```
+
+- **Startup**: Use HKCU Run or Startup folder with `OllamaHeadlessServer.exe` running as the Ollama user before login. See [headless guide](windows-ollama-headless-256k.md) for details.
+
+- **Model tuning**: Configure per-model context limits in Modelfile aliases (e.g., `qwen3.5-256k`).
+
+- **VRAM/RAM**: qwen3.5:latest ~11GB VRAM on 16GB VRAM/32GB RAM (illustrative). Adjust desktop slider or client `num_ctx` override as needed.
+
+- **Reboot verification**: Check HKCU Run entries, verify server process, test API endpoint.
+
+- **Rollback**: Disable startup entry and stop Ollama processes if issues occur.
 
 To diagnose a possible Host-header rejection, run these from the remote device,
 replacing the IP in both URLs:
@@ -168,6 +402,9 @@ Use the external port chosen in step 2. This does not stop Ollama or remove
 models. Do not use `tailscale serve reset` unless you intend to remove **all**
 Serve configuration on the device.
 
-References: [Ollama Windows](https://docs.ollama.com/windows),
-[Ollama OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility),
-and [Tailscale Serve CLI](https://tailscale.com/docs/reference/tailscale-cli/serve).
+## References
+
+- [Ollama Windows](https://docs.ollama.com/windows)
+- [Ollama OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility)
+- [Tailscale Serve CLI](https://tailscale.com/docs/reference/tailscale-cli/serve)
+- [Windows Headless 256K Guide](windows-ollama-headless-256k.md)
