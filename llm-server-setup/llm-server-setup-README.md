@@ -2,6 +2,9 @@
 
 Automated setup script for converting any computer into a headless LLM inference server running Ubuntu Server 24.04 LTS.
 
+For an existing Windows development machine, see the
+[Windows Ollama sharing guide](windows-ollama-setup.md) instead.
+
 ## Prerequisites
 
 - Fresh install of **Ubuntu Server 24.04 LTS**
@@ -149,3 +152,16 @@ tailscale status
 - The container uses `--network=host` so Ollama should be reachable at `127.0.0.1:11434`
 - Verify the `OLLAMA_BASE_URL` env var is set: `docker inspect open-webui | grep OLLAMA`
 - Check Ollama is running: `curl http://localhost:11434/api/tags`
+
+## Windows Headless Setup Notes
+
+For Windows machines, see [Windows Ollama sharing guide](windows-ollama-setup.md) and the dedicated [headless 256K guide](windows-ollama-headless-256k.md). Key considerations:
+
+- **Boot/admin procedure**: HKCU Run registry entry or Startup folder for `OllamaHeadlessServer.exe` running as Ollama user before login
+- **Environment variables**: `setx OLLAMA_CONTEXT_LENGTH "262144"`, `FLASH_ATTENTION=1`, `KV_CACHE_TYPE=q8_0`, optional `KEEP_ALIVE 30m`
+- **Model tuning**: Per-model context limits in Modelfile aliases (e.g., `qwen3.5-256k`)
+- **VRAM/RAM**: qwen3.5:latest ~11GB VRAM on 16GB VRAM/32GB RAM (illustrative)
+- **Desktop slider**: Version-dependent GPU memory allocation slider
+- **Client overrides**: `num_ctx` parameter in client requests
+- **Startup conflict**: Check HKCU Run and Startup folder; disable only identified GUI entries reversibly
+- **Rollback**: Rename registry key or remove startup entry to disable

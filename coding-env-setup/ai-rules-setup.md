@@ -9,7 +9,7 @@ Applies [`.ai-rules.md`](./coding-env-setup/.ai-rules.md) (RTK + terse response 
 | Agent | Config file created |
 |-------|-------------------|
 | Claude Code | `CLAUDE.md` |
-| Cline / Roo Code | `.clinerules` |
+| Cline / Zoo Code | `.clinerules` |
 | Cursor | `.cursorrules` |
 | Windsurf | `.windsurfrules` |
 | GitHub Copilot | `.github/copilot-instructions.md` |
@@ -57,4 +57,4 @@ Edit [`coding-env-setup/.ai-rules.md`](./coding-env-setup/.ai-rules.md) — all 
 
 ## How It Pairs With Caveman
 
-`.ai-rules.md` embeds terse response rules directly (works for all agents). For Cline/Roo Code, the full caveman skill provides additional features (intensity levels, auto-clarity, etc.) via the skills system. The embedded rules serve as a baseline for agents that don't support skills.
+`.ai-rules.md` embeds terse response rules directly (works for all agents). For Cline/Zoo Code, the full caveman skill provides additional features (intensity levels, auto-clarity, etc.) via the skills system. The embedded rules serve as a baseline for agents that don't support skills.

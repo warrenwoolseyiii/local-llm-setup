@@ -119,7 +119,7 @@ install_rtk() {
 
 init_rtk() {
   echo ""
-  if prompt_yn "Initialize RTK for Cline/Roo Code (local + global)?"; then
+  if prompt_yn "Initialize RTK for Cline/Zoo Code (local + global)?"; then
     info "Running rtk init --agent cline (local)..."
     rtk init --agent cline 2>/dev/null || true
     info "Running rtk init -g (global)..."
@@ -159,18 +159,18 @@ install_caveman() {
   fi
 
   warn "Caveman skill not found."
-  if prompt_yn "Install Caveman? (response compression skill for Roo Code/Cline)"; then
+  if prompt_yn "Install Caveman? (response compression skill for Zoo Code/Cline)"; then
     echo ""
-    echo "  Caveman must be installed through Roo Code / Cline UI:"
+    echo "  Caveman must be installed through Zoo Code / Cline UI:"
     echo ""
-    echo "  1. Open Roo Code / Cline in VSCode"
+    echo "  1. Open Zoo Code / Cline in VSCode"
     echo "  2. Go to Skills settings"
     echo "  3. Add skill from GitHub: ${BOLD}JuliusBrussee/caveman${NC}"
     echo ""
     echo "  This installs to ~/.agents/skills/caveman/"
     echo "  Setup guide: $SCRIPT_DIR/caveman-setup.md"
     echo ""
-    warn "Cannot auto-install — requires Roo Code UI."
+    warn "Cannot auto-install — requires Zoo Code UI."
   else
     info "Skipping Caveman."
   fi
@@ -253,8 +253,8 @@ print_guidelines() {
   │     - Settings → Copilot → Chat → Model → auto                 │
   │     - Lets Copilot pick optimal model per task.                 │
   │                                                                 │
-  │  4. Cline / Roo / Zoo Code:                                     │
-  │     - TODO: Mode/model selection guide coming soon.             │
+  │  4. Cline / Zoo Code:                                           │
+  │     - See zoo-code-model-assignment.md (modes, profiles).       │
   │                                                                 │
   └─────────────────────────────────────────────────────────────────┘
 EOF

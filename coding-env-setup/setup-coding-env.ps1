@@ -164,7 +164,7 @@ function Install-RTK {
 
 function Initialize-RTK {
     Write-Host ""
-    if (Prompt-YN "Initialize RTK for Cline/Roo Code (local + global)?") {
+    if (Prompt-YN "Initialize RTK for Cline/Zoo Code (local + global)?") {
         Write-Info "Running rtk init --agent cline (local)..."
         try { & rtk init --agent cline 2>$null } catch { }
         Write-Info "Running rtk init -g (global)..."
@@ -208,7 +208,7 @@ function Install-Caveman {
     }
 
     Write-Warn "Caveman skill not found."
-    if (Prompt-YN "Install Caveman? (response compression skill for Roo Code/Cline)") {
+    if (Prompt-YN "Install Caveman? (response compression skill for Zoo Code/Cline)") {
         Write-Info "Installing Caveman via install.ps1..."
         $caveTmp = Join-Path $env:TEMP "caveman-install.ps1"
         try {
@@ -306,8 +306,8 @@ function Show-Guidelines {
   │     - Settings → Copilot → Chat → Model → auto                 │
   │     - Lets Copilot pick optimal model per task.                 │
   │                                                                 │
-  │  4. Cline / Roo / Zoo Code:                                     │
-  │     - TODO: Mode/model selection guide coming soon.             │
+  │  4. Cline / Zoo Code:                                           │
+  │     - See zoo-code-model-assignment.md (modes, profiles).       │
   │                                                                 │
   └─────────────────────────────────────────────────────────────────┘
 "@

@@ -69,12 +69,12 @@ Run from within your project directory:
 rtk init
 ```
 
-This creates assistant-specific config files in the current project (e.g., `.clinerules` for Cline/Roo Code) that instruct the agent to use RTK.
+This creates assistant-specific config files in the current project (e.g., `.clinerules` for Cline/Zoo Code) that instruct the agent to use RTK.
 
 #### Targeting a specific agent
 
 ```bash
-rtk init --agent cline      # Cline / Roo Code (VS Code)
+rtk init --agent cline      # Cline / Zoo Code (VS Code)
 rtk init --agent claude      # Claude Code (default)
 rtk init --agent cursor      # Cursor
 rtk init --agent windsurf    # Windsurf (Cascade)
@@ -90,7 +90,7 @@ rtk init -g
 This writes to your global assistant config directory so every project automatically uses RTK without per-repo setup.
 
 ```bash
-rtk init -g --agent cline    # Global for Cline / Roo Code
+rtk init -g --agent cline    # Global for Cline / Zoo Code
 ```
 
 ### **👀 Preview changes (dry run)**

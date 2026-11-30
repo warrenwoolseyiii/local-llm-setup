@@ -154,4 +154,4 @@ Continue will let you switch between them in the chat dropdown.
 
 - ❌ Editing files in your workspace
 - ❌ Multi-file refactoring
-- ❌ Codebase-aware context (use Copilot / Roo for that)
+- ❌ Codebase-aware context (use Copilot / Zoo Code for that)
