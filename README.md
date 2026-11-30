@@ -48,7 +48,7 @@ Start here:
 - [coding-env-setup/ai-rules-setup.md](coding-env-setup/ai-rules-setup.md)
 - [coding-env-setup/rtk-setup.md](coding-env-setup/rtk-setup.md)
 - [coding-env-setup/caveman-setup.md](coding-env-setup/caveman-setup.md)
-- [coding-env-setup/roo-code-model-assignment.md](coding-env-setup/roo-code-model-assignment.md)
+- [coding-env-setup/zoo-code-model-assignment.md](coding-env-setup/zoo-code-model-assignment.md)
 
 What it does:
 

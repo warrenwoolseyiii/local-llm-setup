@@ -3,11 +3,11 @@
 Caveman is an AI coding assistant skill that compresses LLM responses by ~75% while keeping full technical accuracy. It eliminates filler, articles, hedging, and pleasantries — delivering terse, precise answers.
 
 - **Source:** [github.com/JuliusBrussee/caveman](https://github.com/JuliusBrussee/caveman)
-- **Type:** Roo Code / Cline skill (also works with other agents that support skills)
+- **Type:** Zoo Code / Cline skill (also works with other agents that support skills)
 
 ## 🛠️ Installation
 
-Caveman is installed as a skill via the Roo Code / Cline skill system.
+Caveman is installed as a skill via the Zoo Code / Cline skill system.
 
 ### **📁 Local (per-project)**
 

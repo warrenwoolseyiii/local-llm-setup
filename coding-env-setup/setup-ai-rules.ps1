@@ -7,7 +7,7 @@
 #   .\setup-ai-rules.ps1 -Uninstall   # Remove copies from current project
 #   .\setup-ai-rules.ps1 -Global -Uninstall  # Remove from global configs
 #
-# Supports: Claude Code, Cline/Roo Code, Cursor, Windsurf, GitHub Copilot, Codex, Continue
+# Supports: Claude Code, Cline/Zoo Code, Cursor, Windsurf, GitHub Copilot, Codex, Continue
 #
 
 param(

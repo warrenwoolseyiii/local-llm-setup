@@ -8,7 +8,7 @@
 #   ./setup-ai-rules.sh --uninstall  # Remove symlinks/copies from current project
 #   ./setup-ai-rules.sh --global --uninstall  # Remove from global configs
 #
-# Supports: Claude Code, Cline/Roo Code, Cursor, Windsurf, GitHub Copilot, Codex, Continue
+# Supports: Claude Code, Cline/Zoo Code, Cursor, Windsurf, GitHub Copilot, Codex, Continue
 #
 set -e
 
