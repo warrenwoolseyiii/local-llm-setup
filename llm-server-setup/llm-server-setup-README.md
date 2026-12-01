@@ -1,167 +1,77 @@
-# LLM Server Setup Script
+# Ollama server setup on Ubuntu
 
-Automated setup script for converting any computer into a headless LLM inference server running Ubuntu Server 24.04 LTS.
+Use this installer on a **fresh Ubuntu Server 24.04 LTS machine with an NVIDIA GPU**. It sets up a headless inference server; clients connect to Ollama's API. For a Windows host, start with the [Windows Ollama setup guide](windows-ollama-setup.md) instead.
 
-For an existing Windows development machine, see the
-[Windows Ollama sharing guide](windows-ollama-setup.md) instead.
+## Quick start
 
-## Prerequisites
-
-- Fresh install of **Ubuntu Server 24.04 LTS**
-- NVIDIA GPU
-- Internet connection
-- SSH access (or physical keyboard/monitor)
-
-## Quick Start
+You need internet access, sudo, and either SSH or a local console. Review the [configuration](llm-server.conf) first: full setup upgrades packages, may change the hostname and disable services, and can enable a firewall. Use a trusted network during setup; the default Ollama listener accepts connections before the security phase runs.
 
 ```bash
-# 1. Copy the scripts to your server
+# On your workstation, from the repository root:
 scp -r llm-server-setup/ user@server:~/
-
-# 2. SSH into the server
 ssh user@server
 
-# 3. Edit the config file
-nano ~/llm-server-setup/llm-server.conf
-
-# 4. Run the full setup
-sudo ~/llm-server-setup/llm-server-setup.sh --all
+# On the Ubuntu server:
+cd ~/llm-server-setup
+nano llm-server.conf
+bash llm-server-setup.sh --help
+sudo bash llm-server-setup.sh --all
 ```
 
-> **Note:** The NVIDIA driver phase will prompt for a reboot. After rebooting, re-run
-> `sudo ./llm-server-setup.sh --all` — it will skip completed phases automatically.
+If a new NVIDIA driver is installed, reboot when prompted. After signing in again, change back to `~/llm-server-setup` and repeat `sudo bash llm-server-setup.sh --all`. Completed phases are skipped.
 
-## Files
+## Phases and settings
 
-| File | Description |
-|------|-------------|
-| `llm-server-setup.sh` | Main setup script (run with `sudo` on the server) |
-| `llm-server.conf` | Configuration file — edit before running |
-| `llm-server-setup-README.md` | This file |
+| Order | `--phase` | What it does |
+|---|---|---|
+| 1 | `system` | Upgrades the OS, installs tools, and applies hostname, service and lid-close settings. |
+| 2 | `nvidia` | Installs an NVIDIA driver if needed; optionally installs CUDA with a new driver. |
+| 3 | `ollama` | Requires a working `nvidia-smi`. Installs Ollama if missing and configures its systemd listener. Does not pull a model. |
+| 4 | `tailscale` | Optionally installs Tailscale and prompts to authenticate if needed. |
+| 5 | `security` | Optionally configures UFW, fail2ban and SSH key-only authentication. |
 
-## Configuration
+Edit the supplied `llm-server.conf`, or pass `--config /path/to/your.conf`. The script **sources this file as root**: use a trusted file only.
 
-Edit `llm-server.conf` before running. Key settings:
+| Setting | Default | Meaning |
+|---|---|---|
+| `HOSTNAME` | `llm-server` | Machine hostname. |
+| `OLLAMA_HOST` / `OLLAMA_PORT` | `0.0.0.0` / `11434` | Bind address and TCP port. Use `127.0.0.1` for local-only access. |
+| `INSTALL_TAILSCALE` | `yes` | Install/connect Tailscale for private remote access. |
+| `CONFIGURE_UFW` / `INSTALL_FAIL2BAN` | `yes` / `yes` | Apply firewall defaults and SSH brute-force protection. |
+| `SSH_KEY_ONLY` | `no` | Disable password SSH only after verifying key-based login. |
+| `NVIDIA_DRIVER` / `INSTALL_CUDA_TOOLKIT` | `auto` / `no` | Let Ubuntu pick a driver; CUDA toolkit is optional. |
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| `HOSTNAME` | `llm-server` | Machine hostname (used by Tailscale MagicDNS) |
-| `OLLAMA_HOST` | `0.0.0.0` | Interface Ollama listens on |
-| `INSTALL_OPEN_WEBUI` | `yes` | Deploy Open WebUI (ChatGPT-like web interface) |
-| `INSTALL_TAILSCALE` | `yes` | Install Tailscale VPN for remote access |
-| `NVIDIA_DRIVER` | `auto` | `auto` or a specific version like `560` |
-| `SSH_KEY_ONLY` | `no` | Disable password SSH (set up keys first!) |
-
-## Usage
-
-### Run everything
 ```bash
-sudo ./llm-server-setup.sh --all
+# Pick phases explicitly (in the order you want them run).
+sudo bash llm-server-setup.sh --phase system --phase nvidia
+sudo bash llm-server-setup.sh --phase ollama
+
+# Read recorded progress without running setup.
+bash llm-server-setup.sh --status
 ```
 
-### Run specific phases
+Progress is recorded by phase name in `/var/tmp/llm-server-setup-progress`; unrecognized entries are ignored. `sudo bash llm-server-setup.sh --reset` clears **only that tracker**. It does not undo configuration or uninstall software. You can then use `--phase` to rerun only what you intend to change.
+
+## Network access
+
+Ollama's local API has no built-in authentication. The UFW phase allows SSH and, when Tailscale is installed, adds an allow rule for **only the configured Ollama TCP port on `tailscale0`**. Without Tailscale it adds no incoming API rule. If LAN access is intentional, add a separate UFW rule scoped to the trusted client's address. Do not publish this port on the internet.
+
+Existing firewall rules are not removed. Review `sudo ufw status verbose`, especially after upgrading an existing server. Also limit access to the intended peers with Tailscale grants or ACLs; a peer that can reach the API can manage models as well as run inference.
+
+## Verify and troubleshoot
+
 ```bash
-# Just system setup and NVIDIA drivers
-sudo ./llm-server-setup.sh --phase system --phase nvidia
-
-# Just Ollama (after drivers are installed and rebooted)
-sudo ./llm-server-setup.sh --phase ollama
-
-# Just security hardening
-sudo ./llm-server-setup.sh --phase security
+nvidia-smi                                # NVIDIA driver and GPU visible
+systemctl is-active ollama                # Expected: active
+curl -fsS http://127.0.0.1:11434/api/tags # JSON; an empty models list is OK
+ss -ltn | grep ':11434'                   # Verify listener address/port
+tailscale status                          # If using Tailscale
+tailscale ip -4                           # Address for authorized tailnet clients
+sudo ufw status verbose                   # Inspect actual firewall rules
 ```
 
-### Check progress
-```bash
-sudo ./llm-server-setup.sh --status
-```
+On an authorized tailnet device, repeat the `/api/tags` request with the server's Tailscale IP instead of `127.0.0.1`. Adjust the examples for a non-default port. If the local check works but the remote check fails, check the bind address, both devices' Tailscale connections, tailnet policy and host firewall before changing settings.
 
-### Reset progress (re-run everything)
-```bash
-sudo ./llm-server-setup.sh --reset
-sudo ./llm-server-setup.sh --all
-```
+For driver installation failures, inspect Ubuntu's driver/Secure Boot diagnostics before changing firmware settings. If Ollama cannot see the GPU, verify `nvidia-smi` after reboot and inspect `journalctl -u ollama`. The setup log is `/var/log/llm-server-setup.log`; Tailscale logs are in `journalctl -u tailscaled`.
 
-### Use a custom config file
-```bash
-sudo ./llm-server-setup.sh --all --config /path/to/my-config.conf
-```
-
-## Phases
-
-The script runs in 7 phases, executed in order:
-
-| # | Phase | What It Does |
-|---|-------|--------------|
-| 1 | `system` | Updates OS, installs packages, sets hostname, configures lid close, disables bloat services |
-| 2 | `nvidia` | Installs NVIDIA GPU drivers (prompts for reboot) |
-| 3 | `ollama` | Installs Ollama and configures network listening |
-| 4 | `docker` | Installs Docker Engine |
-| 5 | `webui` | Deploys Open WebUI container |
-| 6 | `tailscale` | Installs and authenticates Tailscale VPN |
-| 7 | `security` | Configures UFW firewall, fail2ban, SSH hardening |
-
-Each phase is **idempotent** — it checks if it has already been completed and skips if so. Progress is tracked in `/var/tmp/llm-server-setup-progress`.
-
-## After Setup
-
-### Verify everything works
-```bash
-# GPU status
-nvidia-smi
-
-# Ollama status
-ollama list
-
-# Test API
-curl http://localhost:11434/api/tags
-
-# Tailscale status
-tailscale status
-
-# Open WebUI
-# Visit http://localhost:3000 in a browser
-```
-
-## Logs & Troubleshooting
-
-| Item | Location |
-|------|----------|
-| Setup log | `/var/log/llm-server-setup.log` |
-| Progress tracker | `/var/tmp/llm-server-setup-progress` |
-| Ollama logs | `journalctl -u ollama` |
-| Open WebUI logs | `docker logs open-webui` |
-| Tailscale logs | `journalctl -u tailscaled` |
-
-### Common Issues
-
-**NVIDIA driver fails to install:**
-- Ensure Secure Boot is disabled in BIOS
-- Try a specific driver version: `NVIDIA_DRIVER="560"` in config
-
-**Ollama can't access GPU after reboot:**
-- Check `nvidia-smi` works first
-- Restart Ollama: `sudo systemctl restart ollama`
-
-**Can't connect remotely:**
-- Verify Tailscale is connected: `tailscale status`
-- Check UFW isn't blocking: `sudo ufw status`
-- Verify Ollama is listening: `ss -tlnp | grep 11434`
-
-**Open WebUI can't reach Ollama:**
-- The container uses `--network=host` so Ollama should be reachable at `127.0.0.1:11434`
-- Verify the `OLLAMA_BASE_URL` env var is set: `docker inspect open-webui | grep OLLAMA`
-- Check Ollama is running: `curl http://localhost:11434/api/tags`
-
-## Windows Headless Setup Notes
-
-For Windows machines, see [Windows Ollama sharing guide](windows-ollama-setup.md) and the dedicated [headless 256K guide](windows-ollama-headless-256k.md). Key considerations:
-
-- **Boot/admin procedure**: HKCU Run registry entry or Startup folder for `OllamaHeadlessServer.exe` running as Ollama user before login
-- **Environment variables**: `setx OLLAMA_CONTEXT_LENGTH "262144"`, `FLASH_ATTENTION=1`, `KV_CACHE_TYPE=q8_0`, optional `KEEP_ALIVE 30m`
-- **Model tuning**: Per-model context limits in Modelfile aliases (e.g., `qwen3.5-256k`)
-- **VRAM/RAM**: qwen3.5:latest ~11GB VRAM on 16GB VRAM/32GB RAM (illustrative)
-- **Desktop slider**: Version-dependent GPU memory allocation slider
-- **Client overrides**: `num_ctx` parameter in client requests
-- **Startup conflict**: Check HKCU Run and Startup folder; disable only identified GUI entries reversibly
-- **Rollback**: Rename registry key or remove startup entry to disable
+Next: [check installed models and test inference](../ollama-usage/README.md).

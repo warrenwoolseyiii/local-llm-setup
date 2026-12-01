@@ -2,27 +2,20 @@
 
 Guide for pulling models, selecting models by VRAM, and using Ollama after server setup.
 
-> **Prerequisite:** Complete the server setup in [`llm-server-setup/`](../llm-server-setup/llm-server-setup-README.md) first.
+Start with the guide for the machine that runs Ollama: [Windows host](../llm-server-setup/windows-ollama-setup.md) or [Ubuntu server](../llm-server-setup/llm-server-setup-README.md). Run the checks below on that host unless noted otherwise.
 
-## Pulling Models
+## Check installed models first
 
 ```bash
-# Pull a model
-ollama pull <model-name>
-
-# List installed models
 ollama list
-
-# Remove a model
-ollama rm <model-name>
-
-# Chat with a model in terminal
-ollama run <model-name>
+ollama ps
 ```
+
+`ollama list` shows installed models; `ollama ps` shows those currently loaded. Copy an exact locally installed name and tag. Only use `ollama pull MODEL` if you intend to download a missing model; none is required just to check the API.
 
 ## Model Selection by VRAM
 
-VRAM is the primary constraint for model selection. Use `nvidia-smi` to check available VRAM.
+Use `nvidia-smi` to check available VRAM. The estimates below are starting points, not guarantees: tags and quantization vary, and longer contexts and concurrent requests need additional memory.
 
 ### 6 GB VRAM
 
@@ -62,14 +55,22 @@ VRAM is the primary constraint for model selection. Use `nvidia-smi` to check av
 ## Testing Inference
 
 ```bash
-# Verify GPU is accessible
-nvidia-smi
-
-# Test a model via CLI
-ollama run llama3.1:8b "Hello, what can you do?"
-
-# Test via API
-curl http://localhost:11434/v1/chat/completions \
-  -H "Content-Type: application/json" \
-  -d '{"model":"llama3.1:8b","messages":[{"role":"user","content":"Hello!"}]}'
+# Model discovery is read-only and does not start inference.
+curl -fsS http://127.0.0.1:11434/api/tags
 ```
+
+For an inference test, run `ollama run MODEL "Reply with hello."`, replacing `MODEL` with the exact installed name. An unknown name can trigger a model download. If testing from a different machine, use the authorized tailnet endpoint from the host guide; `127.0.0.1` always refers to the machine making the request. Do not expose the unauthenticated API to the public internet.
+
+To test the OpenAI-compatible API from Bash, replace `MODEL` in the JSON with that same installed name. The response should contain the assistant's reply under `choices`.
+
+```bash
+curl -fsS http://127.0.0.1:11434/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"MODEL","messages":[{"role":"user","content":"Say hello."}]}'
+```
+
+## Coding clients
+
+- [Zoo Code](../coding-env-setup/zoo-code-model-assignment.md): use the native Ollama provider with the server's base URL (for example `http://127.0.0.1:11434`) and an installed model name.
+- [Hermes](../coding-env-setup/hermes-setup/README.md): the local worker uses Ollama; an OpenAI-compatible provider uses the same base URL with `/v1` appended.
+- **GitHub Copilot Chat:** use the model selected in your editor. Starting an Ollama server does not switch Copilot Chat to a local model.

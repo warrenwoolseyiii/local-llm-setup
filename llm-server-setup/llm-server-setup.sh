@@ -5,9 +5,9 @@
 # Automated setup for a local LLM inference server on Ubuntu Server 24.04 LTS.
 #
 # Usage:
-#   sudo ./llm-server-setup.sh [--all | --phase <phase> ...] [--config <path>]
+#   sudo bash llm-server-setup.sh [--all | --phase <phase> ...] [--config <path>]
 #
-# Phases: system, nvidia, ollama, docker, webui, tailscale, security
+# Phases: system, nvidia, ollama, tailscale, security
 #
 # See llm-server-setup-README.md for full documentation.
 # =============================================================================
@@ -19,6 +19,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONF_FILE="${SCRIPT_DIR}/llm-server.conf"
 LOG_FILE="/var/log/llm-server-setup.log"
 PROGRESS_FILE="/var/tmp/llm-server-setup-progress"
+readonly -a SETUP_PHASES=(system nvidia ollama tailscale security)
 
 # --- Colors ------------------------------------------------------------------
 RED='\033[0;31m'
@@ -43,7 +44,7 @@ header() {
 # --- Prerequisites -----------------------------------------------------------
 check_root() {
     if [[ $EUID -ne 0 ]]; then
-        err "This script must be run as root (use sudo)."
+        printf '%s\n' 'This operation must be run as root (use sudo).' >&2
         exit 1
     fi
 }
@@ -59,7 +60,7 @@ load_config() {
     local config_path="$1"
     if [[ ! -f "$config_path" ]]; then
         err "Config file not found: $config_path"
-        err "Copy llm-server.conf.example to llm-server.conf and edit it first."
+        err "Edit the supplied llm-server.conf or pass --config <path>."
         exit 1
     fi
     info "Loading config from: $config_path"
@@ -112,6 +113,8 @@ phase_system() {
         net-tools \
         jq \
         unzip \
+        pciutils \
+        zstd \
         software-properties-common
     log "Essential packages installed."
 
@@ -162,7 +165,11 @@ phase_nvidia() {
     fi
 
     # Check for NVIDIA GPU
-    if ! lspci | grep -qi nvidia; then
+    if ! command -v lspci &>/dev/null; then
+        err "Cannot check for an NVIDIA GPU: install pciutils or run the system phase first."
+        return 1
+    fi
+    if ! lspci | grep -i nvidia >/dev/null; then
         warn "No NVIDIA GPU detected. Skipping NVIDIA driver installation."
         mark_phase_done "nvidia"
         return 0
@@ -206,8 +213,8 @@ phase_nvidia() {
     warn "╔══════════════════════════════════════════════════════════╗"
     warn "║  REBOOT REQUIRED for NVIDIA drivers to take effect.     ║"
     warn "║                                                         ║"
-    warn "║  After reboot, re-run this script to continue setup:    ║"
-    warn "║    sudo ./llm-server-setup.sh --all                     ║"
+    warn "║  After reboot, re-run this script to resume setup:      ║"
+    warn "║    sudo bash llm-server-setup.sh --all                  ║"
     warn "║                                                         ║"
     warn "║  The script will automatically skip completed phases.   ║"
     warn "╚══════════════════════════════════════════════════════════╝"
@@ -242,7 +249,7 @@ phase_ollama() {
         log "Ollama already installed."
     else
         info "Installing Ollama..."
-        curl -fsSL https://ollama.ai/install.sh | sh
+        curl -fsSL https://ollama.com/install.sh | sh
         log "Ollama installed."
     fi
 
@@ -276,98 +283,9 @@ EOF
     mark_phase_done "ollama"
 }
 
-# --- Phase: Docker -----------------------------------------------------------
-phase_docker() {
-    header "Phase 4: Docker"
-
-    if is_phase_done "docker"; then
-        warn "Docker setup already completed. Skipping."
-        return 0
-    fi
-
-    if [[ "${INSTALL_OPEN_WEBUI:-yes}" != "yes" ]]; then
-        info "Open WebUI not requested. Skipping Docker installation."
-        mark_phase_done "docker"
-        return 0
-    fi
-
-    if command -v docker &>/dev/null; then
-        log "Docker already installed."
-    else
-        info "Installing Docker..."
-        # Install Docker using official convenience script
-        curl -fsSL https://get.docker.com | sh
-
-        # Add current sudo user to docker group
-        local real_user="${SUDO_USER:-$USER}"
-        if [[ "$real_user" != "root" ]]; then
-            usermod -aG docker "$real_user"
-            info "Added user '$real_user' to docker group."
-        fi
-
-        systemctl enable docker
-        systemctl start docker
-        log "Docker installed and running."
-    fi
-
-    mark_phase_done "docker"
-}
-
-# --- Phase: Open WebUI -------------------------------------------------------
-phase_webui() {
-    header "Phase 5: Open WebUI"
-
-    if is_phase_done "webui"; then
-        warn "Open WebUI setup already completed. Skipping."
-        return 0
-    fi
-
-    if [[ "${INSTALL_OPEN_WEBUI:-yes}" != "yes" ]]; then
-        info "Open WebUI not requested. Skipping."
-        mark_phase_done "webui"
-        return 0
-    fi
-
-    if ! command -v docker &>/dev/null; then
-        err "Docker is not installed. Run the 'docker' phase first."
-        exit 1
-    fi
-
-    # Check if container already exists
-    if docker ps -a --format '{{.Names}}' | grep -q "^open-webui$"; then
-        warn "Open WebUI container already exists."
-        read -rp "Recreate it? [y/N]: " recreate
-        if [[ "${recreate:-N}" =~ ^[Yy]$ ]]; then
-            docker stop open-webui 2>/dev/null || true
-            docker rm open-webui 2>/dev/null || true
-        else
-            mark_phase_done "webui"
-            return 0
-        fi
-    fi
-
-    local webui_port="${OPEN_WEBUI_PORT:-3000}"
-    local ollama_port="${OLLAMA_PORT:-11434}"
-
-    info "Deploying Open WebUI on port $webui_port (using host networking)..."
-    docker run -d \
-        --network=host \
-        -e OLLAMA_BASE_URL="http://127.0.0.1:${ollama_port}" \
-        -e PORT="${webui_port}" \
-        -v open-webui:/app/backend/data \
-        --name open-webui \
-        --restart always \
-        ghcr.io/open-webui/open-webui:main
-
-    log "Open WebUI deployed at http://localhost:${webui_port}"
-    info "Create your admin account by visiting the URL above."
-
-    mark_phase_done "webui"
-}
-
 # --- Phase: Tailscale --------------------------------------------------------
 phase_tailscale() {
-    header "Phase 6: Tailscale VPN"
+    header "Phase 4: Tailscale VPN"
 
     if is_phase_done "tailscale"; then
         warn "Tailscale setup already completed. Skipping."
@@ -410,7 +328,7 @@ phase_tailscale() {
 
 # --- Phase: Security ---------------------------------------------------------
 phase_security() {
-    header "Phase 7: Security Hardening"
+    header "Phase 5: Security Hardening"
 
     if is_phase_done "security"; then
         warn "Security setup already completed. Skipping."
@@ -428,23 +346,13 @@ phase_security() {
         # Always allow SSH
         ufw allow ssh
 
-        # Allow Tailscale interface if installed
-        if command -v tailscale &>/dev/null; then
-            ufw allow in on tailscale0
-            info "UFW: Allowed all traffic on Tailscale interface."
-        fi
-
-        # Allow Ollama port on Tailscale only (if Tailscale is installed)
-        # Otherwise allow it on all interfaces
+        # Ollama has no API authentication. Never add a public fallback rule.
         local ollama_port="${OLLAMA_PORT:-11434}"
-        local webui_port="${OPEN_WEBUI_PORT:-3000}"
-
         if command -v tailscale &>/dev/null; then
-            info "UFW: Ollama ($ollama_port) and WebUI ($webui_port) accessible via Tailscale only."
+            ufw allow in on tailscale0 to any port "$ollama_port" proto tcp
+            info "UFW: Added a tailscale0 rule for Ollama TCP $ollama_port."
         else
-            ufw allow "$ollama_port"/tcp
-            ufw allow "$webui_port"/tcp
-            warn "UFW: Ollama and WebUI ports open on all interfaces (no Tailscale)."
+            info "UFW: No Tailscale installation detected; no incoming Ollama rule added."
         fi
 
         ufw --force enable
@@ -517,13 +425,6 @@ print_summary() {
         echo ""
     fi
 
-    # Open WebUI
-    if docker ps --format '{{.Names}}' 2>/dev/null | grep -q "^open-webui$"; then
-        echo -e "${BOLD}Open WebUI:${NC}"
-        echo "  URL: http://localhost:${OPEN_WEBUI_PORT:-3000}"
-        echo ""
-    fi
-
     # Tailscale
     if command -v tailscale &>/dev/null && tailscale status &>/dev/null; then
         echo -e "${BOLD}Tailscale:${NC}"
@@ -533,7 +434,7 @@ print_summary() {
     fi
 
     # Firewall
-    if ufw status 2>/dev/null | grep -q "active"; then
+    if LC_ALL=C ufw status 2>/dev/null | grep -Fxq 'Status: active'; then
         echo -e "${BOLD}Firewall:${NC} Active"
         echo ""
     fi
@@ -543,13 +444,12 @@ print_summary() {
     echo "  ollama list                 # List installed models"
     echo "  ollama pull <model>         # Download a new model"
     echo "  ollama run <model>          # Chat with a model in terminal"
-    echo "  docker logs open-webui      # Open WebUI logs"
     echo "  tailscale status            # VPN status"
     echo "  sudo ufw status             # Firewall rules"
     echo "  sensors                     # CPU/GPU temperatures"
     echo ""
     echo -e "${BOLD}Next steps:${NC}"
-    echo "  Pull models with: ollama pull <model>"
+    echo "  Check installed models with: ollama list"
     echo "  See ollama-usage/ for model selection guidance."
     echo ""
     echo -e "${BOLD}Log file:${NC} $LOG_FILE"
@@ -557,36 +457,34 @@ print_summary() {
 
 # --- Main --------------------------------------------------------------------
 usage() {
-    echo "Usage: sudo $0 [OPTIONS]"
+    echo "Usage: sudo bash $0 [OPTIONS]"
     echo ""
     echo "Options:"
     echo "  --all              Run all phases in order"
     echo "  --phase <name>     Run a specific phase (can be repeated)"
-    echo "  --config <path>    Path to config file (default: ./llm-server.conf)"
+    echo "  --config <path>    Path to trusted config (default: llm-server.conf beside the script)"
     echo "  --status           Show current setup progress"
-    echo "  --reset            Clear progress tracking (allows re-run of all phases)"
+    echo "  --reset            Clear only progress tracking (use this option alone)"
     echo "  --help             Show this help message"
     echo ""
     echo "Phases:"
     echo "  system     System setup (packages, hostname, lid close, services)"
     echo "  nvidia     NVIDIA GPU driver installation"
     echo "  ollama     Ollama LLM runtime installation and configuration"
-    echo "  docker     Docker engine installation"
-    echo "  webui      Open WebUI deployment"
     echo "  tailscale  Tailscale VPN setup"
     echo "  security   UFW firewall, fail2ban, SSH hardening"
     echo ""
     echo "Examples:"
-    echo "  sudo $0 --all                        # Full setup"
-    echo "  sudo $0 --phase system --phase nvidia # Only system + NVIDIA"
-    echo "  sudo $0 --phase ollama               # Only Ollama setup"
-    echo "  sudo $0 --status                     # Check progress"
+    echo "  sudo bash $0 --all                        # Full setup"
+    echo "  sudo bash $0 --phase system --phase nvidia # Only system + NVIDIA"
+    echo "  sudo bash $0 --phase ollama               # Only Ollama setup"
+    echo "  bash $0 --status                          # Check progress"
 }
 
 show_status() {
-    header "Setup Progress"
-    local all_phases=("system" "nvidia" "ollama" "docker" "webui" "tailscale" "security")
-    for phase in "${all_phases[@]}"; do
+    printf 'Setup Progress\n'
+    local phase
+    for phase in "${SETUP_PHASES[@]}"; do
         if is_phase_done "$phase"; then
             echo -e "  ${GREEN}[✓]${NC} $phase"
         else
@@ -596,26 +494,19 @@ show_status() {
     echo ""
 }
 
-run_phase() {
-    case "$1" in
-        system)    phase_system ;;
-        nvidia)    phase_nvidia ;;
-        ollama)    phase_ollama ;;
-        docker)    phase_docker ;;
-        webui)     phase_webui ;;
-        tailscale) phase_tailscale ;;
-        security)  phase_security ;;
-        *)
-            err "Unknown phase: $1"
-            usage
-            exit 1
-            ;;
-    esac
+valid_phase() {
+    local phase
+    for phase in "${SETUP_PHASES[@]}"; do
+        [[ $phase != "$1" ]] || return 0
+    done
+    return 1
 }
 
 main() {
     local phases=()
     local run_all=false
+    local argc=$#
+    local phase
 
     # Parse arguments
     while [[ $# -gt 0 ]]; do
@@ -626,15 +517,19 @@ main() {
                 ;;
             --phase)
                 if [[ -z "${2:-}" ]]; then
-                    err "--phase requires a phase name."
+                    printf '%s\n' '--phase requires a phase name.' >&2
                     exit 1
+                fi
+                if ! valid_phase "$2"; then
+                    printf 'Unknown phase: %s\n' "$2" >&2
+                    return 1
                 fi
                 phases+=("$2")
                 shift 2
                 ;;
             --config)
                 if [[ -z "${2:-}" ]]; then
-                    err "--config requires a file path."
+                    printf '%s\n' '--config requires a file path.' >&2
                     exit 1
                 fi
                 CONF_FILE="$2"
@@ -645,6 +540,11 @@ main() {
                 exit 0
                 ;;
             --reset)
+                if [[ $argc -ne 1 ]]; then
+                    printf '%s\n' 'Use --reset alone to clear progress tracking.' >&2
+                    return 1
+                fi
+                check_root
                 rm -f "$PROGRESS_FILE"
                 log "Progress tracking reset."
                 exit 0
@@ -654,12 +554,25 @@ main() {
                 exit 0
                 ;;
             *)
-                err "Unknown option: $1"
-                usage
+                printf 'Unknown option: %s\n' "$1" >&2
+                usage >&2
                 exit 1
                 ;;
         esac
     done
+
+    # Validate the selection before logging, sourcing config or changing the host.
+    if $run_all; then
+        if [[ ${#phases[@]} -gt 0 ]]; then
+            printf '%s\n' 'Choose either --all or one or more --phase options.' >&2
+            return 1
+        fi
+        phases=("${SETUP_PHASES[@]}")
+    elif [[ ${#phases[@]} -eq 0 ]]; then
+        printf '%s\n' 'No phases specified. Use --all or --phase <name>.' >&2
+        usage >&2
+        return 1
+    fi
 
     # Must be root
     check_root
@@ -675,28 +588,18 @@ main() {
     # Load config
     load_config "$CONF_FILE"
 
-    # Determine what to run
-    if $run_all; then
-        phases=("system" "nvidia" "ollama" "docker" "webui" "tailscale" "security")
-    fi
-
-    if [[ ${#phases[@]} -eq 0 ]]; then
-        err "No phases specified. Use --all or --phase <name>."
-        echo ""
-        usage
-        exit 1
-    fi
-
     info "Phases to run: ${phases[*]}"
     echo ""
 
     # Run phases
     for phase in "${phases[@]}"; do
-        run_phase "$phase"
+        "phase_$phase"
     done
 
     # Print summary
     print_summary
 }
 
-main "$@"
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then
+    main "$@"
+fi

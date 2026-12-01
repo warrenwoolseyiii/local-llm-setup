@@ -1,0 +1,42 @@
+# Hermes engineering profiles
+
+Use a specialist directly for a design question. For implementation, the intended handoff is **Astra coordinates → Sonnet plans and reviews → local Qwen handles one change**. We verified that chain for a text-only task. Normal chats still use the original `default` profile; they do **not** automatically route implementation to Sonnet.
+
+[Set up the profiles and run the smoke test](developer-setup.md) · [Exact role prompts](roles.json) · [Original Zoo Code workflow](../zoo-modes-export/README.md)
+
+## Which profile should I use?
+
+| Profile | Model | Give it this kind of work |
+|---|---|---|
+| `systems-architect` | Copilot `gpt-6.2-astra` | Define requirements, compare architectures, specify interfaces, or review a design. |
+| `code-supervisor` | Copilot `claude-sonnet-5.5` | Break down a firmware or software change, brief the worker, review evidence, and resolve blockers. |
+| `local-coding-worker` | Ollama `qwen3.5:latest` | Implement one bounded change when writes are approved, or check one acceptance condition. Does not delegate. |
+| `mechanical-fea` | Copilot `gpt-6.2-astra` | Plan CAD studies or review FEA inputs and results. Mesh convergence alone is not physical validation. |
+| `pcb-specialist` | Copilot `gpt-6.2-astra` | Review circuits, layout, BOMs, or manufacturing inputs. Report ERC/DRC as passed only with results for the stated revision. |
+| `project-ops` | Copilot `gpt-6.2-astra` | Draft estimates and proposals; reconcile hours and costs against source records. Flag missing rates, effort, and scope rather than inventing them. |
+
+For example, `hermes -p pcb-specialist chat` opens a PCB session without switching the default. Keep explanations and debugging direct unless they turn into implementation. Honor an explicitly requested specialist. For CAD and EDA work, prefer documented APIs over GUI automation.
+
+## The supervisor–worker handoff
+
+Each worker starts fresh. Sonnet assigns **one independently testable change**, waits for completion, checks the evidence, and records the decision before assigning dependent work. Use a separate, normally no-edit brief for final integration verification. A worker returns files changed (or “none”), exact checks and results, and blockers. If scope expands, it stops rather than taking on adjacent work.
+
+```text
+Goal: One observable result.
+Context: Include relevant source text, identifiers, constraints, and prior decisions; don't refer to a previous chat.
+Scope: Name the approved workspace and paths, or say “return text only; no files.”
+Non-goals: State what must not change and when to stop.
+Acceptance check: Give a pass/fail condition and say what evidence to return.
+```
+
+Example for a docs-only task: “Return the handoff template as text. It passes if it has exactly five labeled lines and the Context line asks for source text rather than prior chat history.”
+
+## What the setup session established
+
+- **Installed:** Hermes `v0.23.5`; six new profiles alongside the existing Copilot default. Each answered a direct smoke prompt. Ollama listed `qwen3.5:latest` even while busy; a later inference returned `LOCAL_OK`, and the Hermes worker returned `WORKER_READY`.
+- **Configured:** `advanced-delegation` provides **profile routes**, which select a persona and its model together. The supervisor needed its own enabled copy of plugin `v1.2.0`; having it in `default` was not enough. The live supervisor routes to `local-coding-worker`, one child at a time. The live default still lists only `default`, with spawn depth `1`.
+- **Tested:** A temporary depth-`2` policy let Astra ask Sonnet for this guide's worker-brief section. Runtime events showed Sonnet had only `delegate_task`; Qwen had no tools and completed with Sonnet's ID as its parent. Sonnet reviewed the draft and supplied missing context. Both agents completed. The coordinator, not the specialists, wrote the repository files.
+- **Verified separately:** A fresh Sonnet → Qwen run reviewed the finished handoff section as text. It confirmed the five template labels, the example's pass/fail condition, and the difference between live routing and the test policy. The coordinator checked the files and links locally.
+- **Not tested:** A worker reading or editing the repository, executing tests, or verifying an integrated code change. Neither text-only run activated production routing or verified write approvals.
+
+Sonnet's role prompt allows personal edits only as a last resort within approved scope, with the reason and checks recorded. That instruction **does not grant write access**. Keep file and shell tools disabled until workspace enforcement is tested. Sending a message, changing billable time, purchasing, releasing a design, or writing outside an approved workspace requires separate human approval.

@@ -1,34 +1,7 @@
-# Token Efficiency Rules
+# GitHub Copilot Chat workspace instructions
 
-## RTK (Shell Commands)
+Use targeted searches and small excerpts. Prefer deterministic local checks for counting, filtering, and comparisons. When shell access is already allowed and RTK is installed, use it for noisy human-readable output (e.g. `rtk git status`). Keep raw commands for machine-readable output, exact diffs, full errors and exit codes. Never wrap native editor/file tools or enable a hook just to satisfy this rule.
 
-Always prefix shell commands with `rtk` to minimize token consumption.
+Report files changed, checks and results, and blockers. Keep exact commands, identifiers, units, assumptions, and safety warnings. Ask before changing workspace scope, sending messages, billing time, purchasing, or releasing a design. Do not broaden approvals, install tools, index a project, or send confidential material to another provider without authorization.
 
-```bash
-rtk git status
-rtk cargo test
-rtk ls src/
-rtk grep "pattern" src/
-rtk find "*.rs" .
-rtk docker ps
-rtk gh pr list
-```
-
-## Caveman Mode (Response Compression)
-
-If the caveman skill is available, activate it at `ultra` intensity by default.
-
-If the caveman skill is not available, follow these terse response rules:
-
-Respond terse. Drop articles (a/an/the), filler (just/really/basically/actually/simply), pleasantries, hedging. Fragments OK. Short synonyms (big not extensive, fix not "implement a solution for").
-
-Pattern: `[thing] [action] [reason]. [next step].`
-
-Abbreviate common prose words: DB, auth, config, req, res, fn, impl. Use arrows for causality (X → Y). One word when one word enough.
-
-Code blocks unchanged. Technical terms exact. Error strings quoted exact. Never invent abbreviations reader can't decode.
-
-Drop terse style for security warnings, irreversible actions, or when compression creates ambiguity.
-
-Not: "Sure! I'd be happy to help you with that. The issue you're experiencing is likely caused by..."
-Yes: "Bug in auth middleware. Token expiry check use `<` not `<=`. Fix:"
+For a self-contained question, offer the verified Ollama model if available in the user’s model picker. Do not claim to switch models, delegate through Zoo/Hermes, or use local inference without evidence. If local inference is required but unavailable, stop and say so rather than silently using a hosted model.

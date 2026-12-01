@@ -7,7 +7,7 @@ customModes:
     whenToUse: Normal implementation work (features, fixes, refactors) that should be planned here and executed by qwen-worker in small sequential tasks. Not for trivial one-line edits the user asks to do directly.
     groups:
       - read
-    customInstructions: |
+    customInstructions: |-
       Read-only. Do not edit files or run commands that modify state.
 
       Workflow:
@@ -27,7 +27,7 @@ customModes:
       - read
       - edit
       - command
-    customInstructions: |
+    customInstructions: |-
       Do only the scoped change in the brief; respect stated non-goals.
 
       Rules:
