@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 SUP, WORK = 'code-supervisor', 'local-coding-worker'
-ASTRA, SONNET, QWEN = 'gpt-6.2-astra', 'claude-sonnet-5.5', 'qwen3.5:latest'
+ASTRA, SONNET, QWEN = 'gpt-6.2-astra', 'claude-sonnet-5.5', 'hf.co/unsloth/Qwen3.8-27B-GGUF:UD-IQ4_XS'
 
 def check(ok, text):
     if not ok: raise SystemExit('Preflight stopped: '+text)

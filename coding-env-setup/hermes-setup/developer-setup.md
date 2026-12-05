@@ -17,6 +17,10 @@ curl --fail --silent --show-error http://localhost:11434/v1/models
 
 Keep existing profiles, credentials, and routes. Use the actual Ollama endpoint on your machine, and confirm the exact model IDs in your Copilot account. A model listing is not an inference test. If a model or plugin is missing, stop for owner approval; don't substitute a model, download a plugin, or print an auth file. Selecting Copilot on a new profile can trigger Hermes's automatic plugin migration; check policy **before** selecting it.
 
+For orchestration across repositories, **merge** the following into the existing default profile’s `SOUL.md` (beside the path from `hermes -p default config path`). Do not replace its identity or change approvals:
+
+> Prioritize orchestration. Own design, scope, dependencies, and acceptance checks; delegate bounded execution to the lowest-cost capable worker. Use Sonnet for supervised dependent steps. Tell each subagent to stop and return on completion or blockage with the deliverable, checks, evidence, untested items and blockers. Verify results before closing. If the route is unavailable, use an authorized restricted named-profile session or report the blocker; never silently substitute a cloud model.
+
 ## 2. Create and seed the specialists
 
 Repeat the block for each **new** profile, setting `p` to a name from [roles.json](roles.json). The `description` is what the coordinator should see; `soul` is the specialist's `SOUL.md`. This example leaves API keys and aliases alone. Run in a subshell so failure stops that profile's setup.
@@ -49,7 +53,7 @@ Bind only the **named** profiles. For each of the five Copilot profiles, use `he
 ```bash
 hermes -p local-coding-worker config set model.provider custom
 hermes -p local-coding-worker config set model.base_url http://localhost:11434/v1
-hermes -p local-coding-worker config set model.default qwen3.5:latest
+hermes -p local-coding-worker config set model.default 'hf.co/unsloth/Qwen3.8-27B-GGUF:UD-IQ4_XS'
 hermes -p local-coding-worker config set model.api_mode chat_completions
 ```
 
