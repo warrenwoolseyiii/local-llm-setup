@@ -20,6 +20,8 @@ Follow the [Windows Ollama + Tailscale guide](llm-server-setup/windows-ollama-se
 | Hermes | [Specialists and developer setup](coding-env-setup/hermes-setup/README.md) | Six engineering roles, direct local tasks, or a separately tested read-only nested route. Project instructions do not activate production routing. |
 | GitHub Copilot Chat | [Workspace instructions and model selection](coding-env-setup/copilot-chat-setup.md) | IDE chat with repository rules; select an approved local endpoint explicitly where supported. |
 
+**Set up a Hermes worker:** after creating the named profile, run `python coding-env-setup/hermes-setup/configure_worker.py`. Choose an installed model on your local or private Ollama host and enable the Desktop monitor when prompted. [Profile setup](coding-env-setup/hermes-setup/developer-setup.md) · [Watch from the client or host](coding-env-setup/hermes-setup/worker-monitor.md).
+
 ## 3. Reuse the rules
 
 This checkout already has the rules. For another project, preview `python coding-env-setup/project_rules.py --project <target-directory>`, then add `--apply` after reviewing the paths. [Windows/Bash entry points, conflict handling and rollback](coding-env-setup/ai-rules-setup.md). No extensions, plug-ins or global settings are installed by the rules script.

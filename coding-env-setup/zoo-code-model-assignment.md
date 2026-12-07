@@ -12,8 +12,8 @@ The project ships [two custom modes](../.roomodes), [general workspace rules](..
 |---|---|---|
 | Architect, Orchestrator | Planning | `gpt-6.2-astra` |
 | Code Supervisor, Debug, built-in Code | Review | `claude-sonnet-5.5` |
-| Qwen Worker | Local coding worker | `hf.co/unsloth/Qwen3.8-27B-GGUF:UD-IQ4_XS` (same recommended model as Hermes; select and verify it separately in Zoo) |
-| Ask for bounded questions | Local | `qwen3.5:latest` or another approved lightweight model |
+| Qwen Worker | Local coding worker | An approved installed coding model; this mode name does not bind a model. Select and verify it separately in Zoo. |
+| Ask for bounded questions | Local | An approved installed lightweight chat model |
 
 **Implementation:** Orchestrator → `code-supervisor` → `qwen-worker`. The supervisor is read-only in Zoo; it delegates one independently testable change, waits, reviews evidence, and delegates a fresh final integration check. The local worker has read/edit/command groups, not permission to change scope. Architecture, explanation, debugging and explicit mode requests bypass this route. Explicitly select a local chat for a small job instead of incurring two cloud handoffs.
 

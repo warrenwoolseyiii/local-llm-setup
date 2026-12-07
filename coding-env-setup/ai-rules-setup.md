@@ -8,6 +8,8 @@ This checkout is already configured. Open its root as the workspace. These are i
 | Hermes | `.hermes.md` from the project tree; the profile's `SOUL.md` remains separate | Start Hermes in this repository. Ask when to use raw Git output. Project rules do not change delegation depth or enable a terminal. See [specialist setup](hermes-setup/README.md). |
 | GitHub Copilot Chat (VS Code) | `.github/copilot-instructions.md` | Open **Chat: Open Customizations → Instructions** or check the response's references where available. See [Copilot setup](copilot-chat-setup.md). |
 
+For Hermes model selection and optional cross-project automatic monitoring, use [worker setup](hermes-setup/developer-setup.md). This is separate from project-rule installation. The `--hermes-worker` mode of the two coding-environment entry points runs that wizard; bare invocations below still only preview project rules.
+
 ## Apply to another repository
 
 Requires Python 3.8+ on PATH. Pass the **existing target project root**, not your home. The installer previews by default. `--apply` copies only these five project files. It does not install extensions, edit user settings, change model bindings, or enable approvals. Run either form from this toolkit's root:

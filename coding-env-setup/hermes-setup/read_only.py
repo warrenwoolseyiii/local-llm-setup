@@ -11,7 +11,7 @@ from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 SUP, WORK = 'code-supervisor', 'local-coding-worker'
-ASTRA, SONNET, QWEN = 'gpt-6.2-astra', 'claude-sonnet-5.5', 'hf.co/unsloth/Qwen3.8-27B-GGUF:UD-IQ4_XS'
+ASTRA, SONNET = 'gpt-6.2-astra', 'claude-sonnet-5.5'
 
 def check(ok, text):
     if not ok: raise SystemExit('Preflight stopped: '+text)
@@ -31,6 +31,10 @@ def execute(brief):
     check(not os.getenv('HERMES_KANBAN_TASK') and not os.getenv('HERMES_IGNORE_USER_CONFIG'),'not a managed worker or ignore-config session')
     # Verify the real native supervisor allowlist independently, before the test-process overlay.
     discover_plugins()
+    with delegated_profile_scope(get_profile_dir(WORK)):
+        wc=load_config_readonly(); worker=wc.get('model',{}); worker_tag=worker.get('default')
+        check(worker.get('provider')=='custom' and isinstance(worker_tag,str) and worker_tag.strip()
+              and not wc.get('fallback_providers'),'configure the local-only worker and select its exact tag first')
     with delegated_profile_scope(get_profile_dir(SUP)):
         sc=load_config_readonly(); props,_=schema_extension(sc['delegation']); rc=sc['delegation']['backends']['profile_routes']
         check(rc['default']==WORK and props.get('profile',{}).get('enum')==[WORK],'supervisor native worker route unavailable')
@@ -48,7 +52,7 @@ def execute(brief):
         top=load_config_readonly(); check(top['model']['default']==ASTRA and top['delegation']['max_spawn_depth']==2,'root model or test depth changed')
         check(not top.get('mcp_servers') and not top.get('hooks'),'unexpected default MCP servers/hooks')
         en=['delegation']; dis=top.get('agent',{}).get('disabled_toolsets') or []
-        for origin, target, model, role in [('default',SUP,SONNET,'orchestrator'),(SUP,WORK,QWEN,'leaf')]:
+        for origin, target, model, role in [('default',SUP,SONNET,'orchestrator'),(SUP,WORK,worker_tag,'leaf')]:
             with delegated_profile_scope(get_profile_dir(origin)):
                 c=load_config_readonly(); check(not c.get('mcp_servers') and not c.get('hooks'),'unexpected hooks or MCP servers in '+origin)
                 check(c['delegation']['max_spawn_depth']==2 and c['delegation'].get('orchestrator_enabled',True) and not c['delegation']['inherit_mcp_toolsets'],'unexpected delegation policy')
@@ -78,7 +82,7 @@ def execute(brief):
             print('REPLY:',result.get('final_response') or '(no reply)')
             done=[e for e in events if e['event']=='subagent.complete' and e.get('status')=='completed']
             supervisors={e.get('subagent_id') for e in done if e.get('model')==SONNET and e.get('subagent_id') and not e.get('parent_id')}
-            if not any(e.get('model')==QWEN and e.get('parent_id') in supervisors for e in done):
+            if not any(e.get('model')==worker_tag and e.get('parent_id') in supervisors for e in done):
                 raise SystemExit('No verified two-level completion in runtime events. Inspect session evidence; do not infer success from the reply.')
             print('VERIFIED: nested parent/child completion receipts; review the reply against the brief.')
         finally:

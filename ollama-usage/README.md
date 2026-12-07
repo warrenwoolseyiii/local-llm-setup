@@ -13,37 +13,11 @@ ollama ps
 
 `ollama list` shows installed models; `ollama ps` shows those currently loaded. Copy an exact locally installed name and tag. Only use `ollama pull MODEL` if you intend to download a missing model; none is required just to check the API.
 
-## Model Selection by VRAM
+## Choose a model for this host
 
-Use `nvidia-smi` to check available VRAM. The estimates below are starting points, not guarantees: tags and quantization vary, and longer contexts and concurrent requests need additional memory.
+There is no required model family, parameter count or quantization. Choose a **locally backed chat model** that fits the workload. On the host, compare available VRAM (`nvidia-smi` on NVIDIA), model size (`ollama list`), context length and expected concurrency. Leave headroom for the context cache. A model that spills to system RAM may run successfully but decode much more slowly.
 
-### 6 GB VRAM
-
-| Model | Parameters | Quantization | VRAM Usage | Notes |
-|-------|-----------|--------------|------------|-------|
-| `llama3.1:8b` | 8B | Q4_K_M | ~5.0 GB | Good general chat |
-| `mistral:7b` | 7B | Q4_K_M | ~4.5 GB | Balanced chat |
-| `deepseek-coder:6.7b` | 6.7B | Q4_K_M | ~4.5 GB | Good for code |
-| `qwen2.5:7b` | 7B | Q4_K_M | ~4.5 GB | Balanced chat |
-| `phi3:mini` | 3.8B | Q4_K_M | ~2.5 GB | Small but capable |
-
-### 8 GB VRAM
-
-| Model | Parameters | Quantization | VRAM Usage | Notes |
-|-------|-----------|--------------|------------|-------|
-| `llama3.1:8b` | 8B | Q5_K_M | ~5.8 GB | Very good general chat |
-| `mistral-nemo:12b` | 12B | Q4_K_M | ~7.5 GB | Very good chat |
-| `codellama:13b` | 13B | Q4_K_M | ~7.8 GB | Good for code |
-| `deepseek-coder:6.7b` | 6.7B | Q5_K_M | ~5.0 GB | Good for code |
-
-### 12+ GB VRAM
-
-| Model | Parameters | Quantization | VRAM Usage | Notes |
-|-------|-----------|--------------|------------|-------|
-| `llama3.1:8b` | 8B | Q8_0 | ~8.5 GB | Excellent quality |
-| `qwen2.5:14b` | 14B | Q4_K_M | ~9.0 GB | Very good chat |
-| `deepseek-coder-v2:16b` | 16B | Q4_K_M | ~10 GB | Excellent for code |
-| `mistral-nemo:12b` | 12B | Q6_K | ~10 GB | Excellent chat |
+Use a representative task: verify the answer and tool use you need, not just tokens/sec. Record the exact tag and endpoint; a different quantization or tag is a different choice. The [Hermes setup wizard](../coding-env-setup/hermes-setup/developer-setup.md#choose-the-worker-model-and-enable-its-monitor) offers the installed tags and prompts the operator rather than choosing one for the team.
 
 ### Quantization Guide
 

@@ -14,7 +14,7 @@ Keep Ollama on **`127.0.0.1:11434`**. Local tools use that address as before. Au
        Select-Object name, size, remote_model, remote_host
    ```
 
-   If none is installed, choose a local model that fits the host's memory and disk. **Optional download**, on the host only: set `$env:OLLAMA_HOST = '127.0.0.1:11434'` in this PowerShell, then run e.g. `ollama pull llama3.2:1b`. Use `ollama list` for the installed tag. No model is downloaded or run by the setup script. For a strict local-only server, Ollama also supports `OLLAMA_NO_CLOUD=1` in the server's environment; restart the server to apply it.[4]
+   If none is installed, choose a local model that fits the host's memory and disk. **Optional download**, on the host only: set `$env:OLLAMA_HOST = '127.0.0.1:11434'` in this PowerShell, then run `ollama pull MODEL` with the exact chosen tag in place of `MODEL`. Use `ollama list` for the installed tag. No model is downloaded or run by the setup script. For a strict local-only server, Ollama also supports `OLLAMA_NO_CLOUD=1` in the server's environment; restart the server to apply it.[4]
 
 4. From the repository root, run the **read-only default** with Windows PowerShell 5.1 or later:
 
