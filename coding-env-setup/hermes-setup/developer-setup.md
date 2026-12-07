@@ -10,12 +10,18 @@ hermes profile list
 hermes -p default config get model.provider
 hermes -p default config get model.default
 hermes -p default plugins show advanced-delegation
+# Only if advanced-delegation is installed and enabled in default:
 hermes -p default delegation config --show
-ollama list
-curl --fail --silent --show-error http://localhost:11434/v1/models
+# On a shared-host client, ask the owner for the base URL; localhost is this client.
+# Set OLLAMA_BASE to that origin (without /v1); the default below is for a local host.
+OLLAMA_BASE=${OLLAMA_BASE:-http://localhost:11434}
+OLLAMA_BASE=${OLLAMA_BASE%/}
+curl --fail --silent --show-error "$OLLAMA_BASE/v1/models"
 ```
 
-Keep existing profiles, credentials, and routes. Use the actual Ollama endpoint on your machine, and confirm the exact model IDs in your Copilot account. A model listing is not an inference test. If a model or plugin is missing, stop for owner approval; don't substitute a model, download a plugin, or print an auth file. Selecting Copilot on a new profile can trigger Hermes's automatic plugin migration; check policy **before** selecting it.
+Keep existing profiles, credentials, and routes. Check for the **exact** `qwen3.5:latest` tag: `qwen3:latest` is a different model. If localhost answers but lacks the tag, ask for the shared host URL before pulling anything. Confirm both Copilot model IDs in your account as well. A model listing is not an inference test.
+
+On a fresh install, `plugins show` may report `Plugin 'advanced-delegation' not found` and `hermes delegation` may be an unknown command: the plugin supplies the command. `hermes plugins search advanced-delegation` checks the catalog without installing it. If the owner approves, run `hermes -p default plugins install advanced-delegation --enable`, then repeat `plugins show` and `delegation config --show` in `default`. Keep the existing backend, routes and spawn depth; the fixture supplies the first hop temporarily. If a required model or plugin is missing, stop for owner approval; don't substitute a model, download a plugin without approval, or print an auth file. Selecting Copilot on a new profile can trigger Hermes's automatic plugin migration; check policy **before** selecting it.
 
 ## 2. Create and seed the specialists
 
@@ -44,20 +50,24 @@ Repeat the block for each **new** profile, setting `p` to a name from [roles.jso
 )
 ```
 
-Bind only the **named** profiles. For each of the five Copilot profiles, use `hermes -p NAME model` and select the verified Copilot model from the table. Use the existing login; don't copy `.env` or `auth.json`. On the tested account Astra used the Responses API and Sonnet used Chat Completions. For Ollama the following settings reproduced the local worker:
+Bind only the **named** profiles. For each of the five Copilot profiles, use `hermes -p NAME model` and select the verified Copilot model from the table. Use the existing login; don't copy `.env` or `auth.json`. On the tested account Astra used the Responses API and Sonnet used Chat Completions.
+
+**Check sign-in from the named profile:** `hermes -p default auth status copilot` can say `logged in` while `hermes -p code-supervisor auth status copilot` says `logged out`. `--no-credentials` does not copy the default profile’s `.env`. A Copilot token supplied only there is not a shared login. In an interactive terminal, run `hermes -p default auth add copilot` and complete the GitHub device sign-in yourself. Recheck each named Copilot profile and run a one-turn prompt there. If a profile still cannot sign in through the shared login, use `hermes -p NAME auth add copilot` for that profile. Do not copy tokens or auth files, or use a successful prompt from `default` as evidence that a specialist works.
+
+For Ollama the following settings reproduced the local worker:
 
 ```bash
 hermes -p local-coding-worker config set model.provider custom
-hermes -p local-coding-worker config set model.base_url http://localhost:11434/v1
+hermes -p local-coding-worker config set model.base_url "${OLLAMA_BASE:?set the verified Ollama origin from step 1}/v1"
 hermes -p local-coding-worker config set model.default qwen3.5:latest
 hermes -p local-coding-worker config set model.api_mode chat_completions
 ```
 
-**Developer machine using a shared host?** Verify the model list and inference from that device using the [Windows host/client guide](../../llm-server-setup/windows-ollama-setup.md). In the **worker profile only**, replace the loopback `model.base_url` above with the tested `http://<host-tailnet-ip>:11434/v1` (or your chosen Serve port). Do not change the default Copilot endpoint. The bundled fixture below intentionally verifies loopback only; use a direct worker smoke test for remote connectivity. Workspace rules are separate: see [project setup](../ai-rules-setup.md).
+**Developer machine using a shared host?** Verify the model list and inference from that device using the [Windows host/client guide](../../llm-server-setup/windows-ollama-setup.md). Use the tested origin and Serve port in `OLLAMA_BASE` for the **worker profile only**. Do not change the default Copilot endpoint. The bundled fixture below intentionally verifies loopback only; use a direct worker smoke test for remote connectivity. Workspace rules are separate: see [project setup](../ai-rules-setup.md).
 
 ## 3. Configure the coordinator, not the worker
 
-Check `hermes -p code-supervisor plugins show advanced-delegation`. If it is absent but already present in `default`, obtain approval to copy **only** the trusted `plugins/advanced-delegation/` directory into the new supervisor's `plugins/` directory. Do not copy the whole profile or overwrite another plugin. `hermes -p NAME config path` identifies each profile home. Then:
+Check `hermes -p code-supervisor plugins show advanced-delegation`. If it is absent but already present in `default`, obtain approval to copy **only** the trusted `plugins/advanced-delegation/` directory into the new supervisor's `plugins/` directory. Alternatively, with installation approval, run `hermes -p code-supervisor plugins install advanced-delegation --enable` to install the catalog-pinned copy directly; verify its version with `plugins show`. Do not copy the whole profile or overwrite another plugin. If a Windows plugin enable fails specifically while renaming `.publish-*` to `config.yaml` (`WinError 5`), check that profile’s `plugins show` output. If still disabled, retry the same enable once; stop on a persistent error rather than changing file permissions. `hermes -p NAME config path` identifies each profile home. Then:
 
 ```bash
 hermes -p code-supervisor plugins enable advanced-delegation
@@ -72,7 +82,7 @@ In the picker choose **Profile routes**, add `local-coding-worker` with its desc
 
 ## 4. Verify before using it
 
-Start a fresh session after config changes. First verify direct inference, then routing:
+Start a fresh session after config changes. Run the direct worker check on either topology. Run the last two commands **only** on the fixture’s supported Hermes version and loopback topology. A shared-host setup can use a direct worker check plus a separate text-only handoff from the supervisor; neither proves two-level nesting.
 
 ```bash
 hermes -p local-coding-worker chat --oneshot -Q --max-turns 1 -q 'No tools. Reply WORKER_READY.'
@@ -80,7 +90,7 @@ python read_only.py
 python read_only.py --run 'Return a five-line brief for reviewing a documentation change. No edits.'
 ```
 
-Use the Python interpreter from the Hermes installation (`python -c 'import hermes_cli'` should succeed). [read_only.py](read_only.py) targets Hermes `v0.23.5`, the model IDs in this guide, `https://api.business.githubcopilot.com`, and `http://localhost:11434/v1`. It refuses an existing managed-policy directory. If your account uses another endpoint or an administrator manages your installation, **do not disable the checks**; use an approved fixture for that environment.
+Use the Python interpreter from the Hermes installation (`python -c 'import hermes_cli'` should succeed). [read_only.py](read_only.py) targets Hermes `v0.23.5`, the model IDs in this guide, `https://api.business.githubcopilot.com`, and `http://localhost:11434/v1`. It refuses an existing managed-policy directory. On Hermes `v0.23.6`, the old `tools.delegate_tool_routes` import is absent even in the Hermes interpreter; a `ModuleNotFoundError` there is a fixture compatibility failure, not a failed inference. If your version, account endpoint, or worker endpoint differs, or an administrator manages your installation, **do not disable the checks**; use an approved fixture for that environment.
 
 Without `--run`, expect both routes to resolve and **no inference**. With `--run`, look for two `subagent.complete` events: Qwen's `parent_id` must match Sonnet's `subagent_id`. A marker reply or a successful preflight alone does not prove nesting. If Qwen is listed but times out, check `ollama ps` and retry after competing work finishes; don't restart a shared server just for this test.
 
