@@ -12,6 +12,11 @@ REFERENCE = SETUP / 'model-manifest.json'
 
 
 class ModelReference(unittest.TestCase):
+    def test_reference_supervisor_provider_matches_verified_live_alias(self):
+        data = json.loads(REFERENCE.read_text(encoding='utf-8'))
+        binding = data['bindings'][data['profiles']['code-supervisor']]
+        self.assertEqual(binding['provider'], 'github-copilot')
+
     def test_reference_covers_all_roles_and_contains_only_portable_fields(self):
         data = json.loads(REFERENCE.read_text(encoding='utf-8'))
         roles = json.loads((SETUP / 'roles.json').read_text(encoding='utf-8'))

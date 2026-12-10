@@ -15,7 +15,7 @@
     },
     "review": {
       "service": "GitHub Copilot",
-      "provider": "copilot",
+      "provider": "github-copilot",
       "model": "gpt-6.2-sol",
       "api_mode": "codex_responses"
     },

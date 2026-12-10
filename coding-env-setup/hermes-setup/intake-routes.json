@@ -1,6 +1,6 @@
 {
   "profiles": [
     {"name": "designer", "description": "Powerful design and advanced diagnostics: architecture, alternatives, testable design decisions. Returns a brief, not implementation."},
-    {"name": "code-supervisor", "description": "Implementation and independent command verification. Delegates bounded coding work to the local worker before taking over a failed item."}
+    {"name": "code-supervisor", "description": "Implementation and independent command verification. Uses the local worker when it is a good fit; otherwise may implement directly with a recorded reason."}
   ]
 }

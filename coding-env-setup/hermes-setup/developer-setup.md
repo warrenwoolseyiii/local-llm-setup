@@ -4,8 +4,15 @@ Use the read-only baseline for initial setup. The blended workflow in step 3 add
 
 ## 1. Check what is already installed
 
+First check the supported version. Stop if the command exits nonzero; do not continue on an older or unrecognized version.
+
 ```bash
-hermes --version
+python verify_hermes_version.py
+```
+
+This setup targets Hermes `v1.0.0` only. If the CLI reports a local source revision, its 12–40 digit lowercase hexadecimal prefix must match `2e0157dd930767521e3f9ed1a7f59a0576d`. A version-only success leaves the revision **unverified**; it is not proof of an identical build. Unrecognized report formats fail closed. The checker invokes `hermes --version`; Hermes itself may perform a passive update check and update its cache. A gateway already running may serve a different build, so check the serving process separately before testing routes.
+
+```bash
 hermes profile list
 hermes -p default config get model.provider
 hermes -p default config get model.default
@@ -61,7 +68,7 @@ python profile_models.py                    # all profiles, no network or creden
 python profile_models.py code-supervisor    # show one profile's assignment
 ```
 
-`profiles` maps a profile name to an entry in `bindings`. Each binding specifies the service (where the model is accessed), the exact Hermes `model.provider`, `model.default` (the `model` field), and `model.api_mode`. The default on the reference device uses the `github-copilot` provider alias; its named Copilot profiles use `copilot` for the same service. `custom` on the local binding means your approved Ollama server, not a hosted fallback. Credentials and private host addresses do not belong in this file.
+`profiles` maps a profile name to an entry in `bindings`. Each binding specifies the service (where the model is accessed), the exact Hermes `model.provider`, `model.default` (the `model` field), and `model.api_mode`. On the reference device, `default` and `code-supervisor` use the `github-copilot` provider alias; the design profiles use `copilot` for the same service. `custom` on the local binding means your approved Ollama server, not a hosted fallback. Credentials and private host addresses do not belong in this file.
 
 To switch several profiles together, edit their shared binding. To change just one, copy the binding under a new name, change its values, and point only that profile to it. For a machine-specific blend, keep a separate file outside the repo and pass `--manifest PATH` to `profile_models.py` throughout setup. `roles.json`, delegation routes, and tool permissions are independent of these assignments.
 
@@ -93,9 +100,9 @@ The new-profile example above starts with `approvals.mode manual`. Keep the oper
 )
 ```
 
-`python profile_models.py --check` compares provider, model and API mode as **exact strings**. On the reference installation it reports a mismatch for `code-supervisor`: the manifest says `copilot`, while the profile reports `github-copilot`. The installed GitHub Copilot API plugin documents these as aliases; `copilot-acp` is a different CLI/ACP integration. An exact-string mismatch can therefore coexist with a working route, but neither an alias nor a configuration check proves authentication or inference. Do not silently change a profile or the manifest merely to hide the warning.
+`python profile_models.py --check` compares provider, model and API mode as **exact strings**. The manifest uses the provider aliases observed on the reference installation. The installed GitHub Copilot API plugin documents `copilot` and `github-copilot` as aliases; `copilot-acp` is a different CLI/ACP integration. An exact-string mismatch can therefore coexist with a working route, but neither an alias nor a configuration check proves authentication or inference. Do not silently change a profile or the manifest merely to hide a warning.
 
-For current-version verification, establish the serving build, then compare a direct specialist control with actual `default` → `designer` and `default` → `code-supervisor` handoffs. Verify the child profile, model, status and result. For the full coding route, run a bounded scratch task through `default` → `code-supervisor` → `local-coding-worker`, match the worker's parent ID to the supervisor session, and require the supervisor's own test command, a nonzero test count and exit code 0. Verify the artifact independently. A direct worker chat, a text-only handoff or the historical fixture below does not prove that full chain.
+For current-version verification, establish the serving build, then compare a direct specialist control with actual `default` → `designer` and `default` → `code-supervisor` handoffs. Verify the child profile, model, status and result. For the full coding route, run a bounded scratch task through `default` → `code-supervisor` → `local-coding-worker`, match the worker's parent ID to the supervisor session, and require the supervisor's own test command, a nonzero test count and exit code 0. Verify the artifact independently. A direct worker chat, a text-only handoff or the retired legacy fixture does not prove that full chain.
 
 On the reference workstation, Hermes `v1.0.0` at source revision `2e0157dd9307` completed both named first-hop checks, a scratch coding task for which the supervisor independently ran five passing acceptance tests, and a second read-only worker handoff. The earlier missing-credentials failure did not recur; its root cause remains unknown. These results are evidence for that build and setup, not a guarantee for another installation or a device test.
 
@@ -117,7 +124,7 @@ A separate prompt offers to append the [auto-monitor rule](monitor-rule.md) to t
 
 From the repo root, `bash coding-env-setup/setup-coding-env.sh --hermes-worker` or `.\coding-env-setup\setup-coding-env.ps1 --hermes-worker` enters the same wizard. Without that switch the entry points remain project-rule-only. Requires Python 3.9+ and the installed `hermes` CLI for apply.
 
-**Developer machine using a shared host?** Verify the model list and inference from that device using the [Windows host/client guide](../../llm-server-setup/windows-ollama-setup.md). Use the tested origin and Serve port in `OLLAMA_BASE` for the **worker profile only**. Do not change the default Copilot endpoint. The bundled fixture below intentionally verifies loopback only; use a direct worker smoke test for remote connectivity. Workspace rules are separate: see [project setup](../ai-rules-setup.md).
+**Developer machine using a shared host?** Verify the model list and inference from that device using the [Windows host/client guide](../../llm-server-setup/windows-ollama-setup.md). Use the tested origin and Serve port in `OLLAMA_BASE` for the **worker profile only**. Do not change the default Copilot endpoint. A direct worker smoke test checks connectivity, not nested delegation. Workspace rules are separate: see [project setup](../ai-rules-setup.md).
 
 ## 3. Configure the coordinator, not the worker
 
@@ -149,28 +156,32 @@ hermes -p default delegation config --show
 
 For the reference intake model this account advertises a 1,000,000-token context window: `hermes -p default config set model.context_length 1000000`. Recheck the catalog and update or unset this override if changing models. Long-context prices may differ from the default tier; the primer shares the window with instructions, tools and replies.
 
-Keep the designer text/web-only; give it evidence in its brief. For the **approved blended** coding setup, the supervisor CLI needs `file`, `terminal` and `delegation`; the worker needs `file` and `terminal` for scoped implementation and must not delegate. Preserve existing `web` and other per-profile restrictions. If provisioning from the read-only baseline, first verify workspace controls, remove **only** `file` and `terminal` from those two profiles' deny lists and enable those toolsets on their CLI. Verify the effective tools with `hermes -p NAME tools list --platform cli` before a fresh session; no blanket approvals. A delegated child cannot grant a tool the parent lacks. Keep `delegation.subagent_auto_approve` false. If a hardware command needs interactive approval unavailable in a nested run, stop and use an explicitly approved interactive supervisor session. Do not delegate board ownership to the local worker.
+Keep the designer text/web-only; give it evidence in its brief. For the **approved blended** coding setup, the supervisor CLI needs `file`, `terminal` and `delegation`; the worker needs `file` and `terminal` for scoped implementation and must not delegate. Preserve existing `web` and other per-profile restrictions. If provisioning from the read-only baseline, first agree on the workspace and its risk controls. Prompt instructions and review do not enforce a filesystem boundary on a local backend; if an enforced boundary is required or claimed, verify it before relying on it. Then remove **only** `file` and `terminal` from those two profiles' deny lists and enable those toolsets on their CLI. Verify the effective tools with `hermes -p NAME tools list --platform cli` before a fresh session; no blanket approvals. A delegated child cannot grant a tool the parent lacks. Keep `delegation.subagent_auto_approve` false. If a hardware command needs interactive approval unavailable in a nested run, stop and use an explicitly approved interactive supervisor session. Do not delegate board ownership to the local worker.
 
-The three-failure threshold is a role instruction per bounded item, **not** a server retry or reservation. Keep evidence for each completed attempt and reconcile partial outputs before takeover. The CLI one-shot child budget is per session, not per item: use another scoped session for additional items if exhausted; do not treat budget exhaustion as three failed attempts. The worker monitor remains observational.
+The supervisor prefers the local worker for a bounded item when it is a good fit; if not, it may implement directly within the approved workspace and record why. For delegated work, retry only when useful with concrete feedback, and stop after at most three confirmed failed attempts on the same item. This is a role instruction, **not** a server retry or reservation. Pending or unknown outcomes, unavailable dispatch, and permission/safety blocks are not worker failures; stop on permission or safety blocks. Keep evidence for each completed attempt, reconcile partial outputs and resolve ownership before another edit. The CLI one-shot child budget is per session, not per item: use another scoped session for additional items if exhausted; do not treat budget exhaustion as failed work. The worker monitor remains observational.
 
 ## 4. Verify before using it
 
 In Desktop, the initiating coordinator opens the [worker monitor](worker-monitor.md) automatically for local tasks when the rule and Terminal tools are available. For a CLI one-shot use the monitored launcher below; the monitor itself never submits a prompt.
 
-Start a fresh session after config changes. Run the direct worker check on either topology. Run the last two commands **only** on the fixture’s supported Hermes version and loopback topology. A shared-host setup can use a direct worker check plus a separate text-only handoff from the supervisor; neither proves two-level nesting.
+Start fresh sessions after configuration changes. First verify the supported CLI version with `python verify_hermes_version.py` and identify the **serving gateway build**. Run `hermes -p default gateway status`; when it reports a gateway PID, inspect only `pid`, `code_version` and `code_sha` in that profile's `gateway_state.json` and confirm the PID matches. Require version `1.0.0` and, when reported, a matching source revision. If the gateway's loaded version cannot be established, report it as unknown rather than assuming it matches the CLI; stop the current-version-only verification. Check direct worker inference and each named first-hop route separately:
 
 ```bash
 printf '%s\n' 'No tools. Reply WORKER_READY.' | python run_local_task.py --query-file -
-python read_only.py
-python read_only.py --run 'Return a five-line brief for reviewing a documentation change. No edits.'
+hermes -p default chat -t delegation --format stream-json --oneshot -q 'Use delegate_task with profile designer for a brief text-only design review. No edits or external actions.'
+hermes -p default chat -t delegation --format stream-json --oneshot -q 'Use delegate_task with profile code-supervisor for a brief text-only implementation review. No edits, nested tasks, or external actions.'
 ```
 
-Use the Python interpreter from the Hermes installation (`python -c 'import hermes_cli'` should succeed). [read_only.py](read_only.py) is a historical fixture pinned to Hermes `v0.23.5`, `gpt-6.2-astra` / `claude-sonnet-5.5` and your selected worker tag. Its approved endpoints are `https://api.business.githubcopilot.com`, and `http://localhost:11434/v1`. It refuses an existing managed-policy directory. On Hermes `v0.23.6`, the old `tools.delegate_tool_routes` import is absent even in the Hermes interpreter; a `ModuleNotFoundError` there is a fixture compatibility failure, not a failed inference. If your version, account endpoint, or worker endpoint differs, or an administrator manages your installation, **do not disable the checks**; use an approved fixture for that environment.
+The first command's launcher owns its worker monitor. For each handoff inspect the actual child profile, model, status and answer; a parent exit code alone is not proof. For a full coding-route check, agree on a disposable scratch workspace and one bounded testable edit, and include the approved paths, independent acceptance command and safety constraints in a brief. Start or reuse the Desktop worker monitor in a separate terminal (`python -u ../../watch_worker.py --since --window` from this directory) and state `monitor owned by caller` in the brief. Then run:
 
-Without `--run`, expect both routes to resolve and **no inference**. With `--run`, look for two `subagent.complete` events: the worker’s `parent_id` must match Sonnet's `subagent_id`. A marker reply or a successful preflight alone does not prove nesting. If the worker model is listed but times out, check `ollama ps` and retry after competing work finishes; don't restart a shared server just for this test.
+```bash
+hermes -p default chat -t file,terminal,delegation --format stream-json --oneshot --query-file "$BRIEF"
+```
 
-**Before enabling edits:** A worker inherits its parent's tool restrictions. Manual shell approvals do not gate ordinary file writes. Test a workspace boundary and a denied out-of-scope write in a disposable workspace before giving either agent file or shell tools. Keep messages, billing, purchases, and design releases behind explicit human approval. Nothing in this guide enables them.
+Set `BRIEF` to your approved local brief file. Require `default` → `code-supervisor` → `local-coding-worker`, a supervisor-owned nonzero test count and passing exit status; match the worker's parent ID to the supervisor session, review changed paths and rerun the acceptance check independently. Do not retry unknown outcomes. These commands exercise actual models; they can incur cost and, for the coding route, edit files. They are instructions for a new machine, not a claim that the new machine has been tested. The former legacy fixture is retired and cannot launch agents.
 
-**Undo:** The fixture discards its temporary policy automatically. To keep the profiles but stop delegation, use `hermes -p code-supervisor plugins disable advanced-delegation`. To remove a profile created here, use `hermes profile delete NAME` after preserving any work you need. Do not delete `default` or its plugins.
+**Before enabling edits:** A worker inherits its parent's tool restrictions. Manual shell approvals do not gate ordinary file writes; local file and shell access can reach beyond a prompt's requested scope. Agree on the authorized workspace, inspect changes, and decide whether that risk is acceptable. If relying on sandbox enforcement, obtain approval for disposable canaries and verify both file and shell routes, including denied out-of-scope writes, before giving access. Keep messages, billing, purchases, and design releases behind explicit human approval. Nothing in this guide enables them.
+
+**Undo:** To keep the profiles but stop delegation, use `hermes -p code-supervisor plugins disable advanced-delegation`. To remove a profile created here, use `hermes profile delete NAME` after preserving any work you need. Do not delete `default` or its plugins.
 
 Hermes reference: [Profiles](https://hermes-agent.nousresearch.com/docs/user-guide/profiles) · [Delegation](https://hermes-agent.nousresearch.com/docs/user-guide/features/delegation).

@@ -1,6 +1,6 @@
 # Hermes engineering profiles
 
-Start a job in `default` with its primer. For architecture, difficult design or advanced diagnostics, the coordinator briefs `designer` and reviews the result. For implementation, it briefs `code-supervisor` directly or hands it the reviewed design. A design-only request stops after design. The supervisor tries bounded work with `local-coding-worker` first and verifies it independently. The [intake rule](intake-rule.md) and [named routes](intake-routes.json) are separate from the model choices below.
+Start a job in `default` with its primer. For architecture, difficult design or advanced diagnostics, the coordinator briefs `designer` and reviews the result. For implementation, it briefs `code-supervisor` directly or hands it the reviewed design. A design-only request stops after design. The supervisor uses `local-coding-worker` for bounded work when it is a good fit, or implements directly with a recorded reason, and verifies either result independently. The [intake rule](intake-rule.md) and [named routes](intake-routes.json) are separate from the model choices below.
 
 [Model and provider assignments](model-manifest.json) · [Set up and verify the profiles](developer-setup.md) · [Exact role prompts](roles.json) · [Original Zoo Code workflow](../zoo-modes-export/README.md)
 
@@ -25,7 +25,7 @@ For example, `hermes -p pcb-specialist chat` opens a PCB session without switchi
 
 [Watch the worker beside the chat](worker-monitor.md). When a plan already has numbered steps, start the **goal** with `Step 2/4: …`, not just the context. If the total is unknown, name the action rather than inventing a percentage.
 
-Each worker starts fresh. The supervisor assigns **one independently testable change**, waits for completion, checks the evidence, and records the decision before assigning dependent work. After three confirmed failures on the same bounded item, take over that item and verify it within the approved workspace. A pending job, unrelated failure or permission denial does not consume an attempt. A separate no-edit review is optional; the supervisor still runs its own checks. A worker returns files changed (or “none”), exact checks and results, and blockers. If scope expands, it stops rather than taking on adjacent work.
+Each worker starts fresh. For work it delegates, the supervisor assigns **one independently testable change**, waits for completion, checks the evidence, and records the decision before assigning dependent work. Retry a confirmed failed attempt only when useful, with actionable feedback; after at most three confirmed failures on the same item, stop dispatching it and take over if scope and permissions permit. Direct implementation can also be chosen sooner when further retries are not useful. A pending or unknown result, timeout, dispatch failure or permission/safety block is not a failed worker attempt; stop on permission or safety blocks. Reconcile partial work and resolve unknown ownership before another edit. A separate no-edit review is optional; the supervisor still runs its own checks. A worker returns files changed (or “none”), exact checks and results, and blockers. If scope expands, it stops rather than taking on adjacent work.
 
 ```text
 Goal: One observable result.
@@ -37,13 +37,10 @@ Acceptance check: Give a pass/fail condition and say what evidence to return.
 
 Example for a docs-only task: “Return the handoff template as text. It passes if it has exactly five labeled lines and the Context line asks for source text rather than prior chat history.”
 
-## Historical checks (not model-selection defaults)
+## Verified baseline and limits
 
-- **Installed:** Hermes `v0.23.5`; six new profiles alongside the existing Copilot default. Each answered a direct smoke prompt. At initial setup (before the worker model change), Ollama listed the then-selected tag even while busy; a later inference returned `LOCAL_OK`, and the Hermes worker returned `WORKER_READY`.
-- **Configured:** `advanced-delegation` provides **profile routes**, which select a persona and its model together. The supervisor needed its own enabled copy of plugin `v1.2.0`; having it in `default` was not enough. In that earlier configuration, the supervisor routed to `local-coding-worker`, one child at a time. At the time, `default` listed only `default`, with spawn depth `1`.
-- **Tested:** A temporary depth-`2` policy let Astra ask Sonnet for this guide's worker-brief section. Runtime events showed Sonnet had only `delegate_task`; the worker had no tools and completed with Sonnet's ID as its parent. Sonnet reviewed the draft and supplied missing context. Both agents completed. The coordinator, not the specialists, wrote the repository files.
-- **Verified separately:** A fresh supervisor → worker run reviewed the finished handoff section as text. It confirmed the five template labels, the example's pass/fail condition, and the difference between live routing and the test policy. The coordinator checked the files and links locally.
-- **After the model change:** A direct `local-coding-worker` session using a different installed tag returned a handoff for coordinator verification. The two-hop fixture resolved the new model in preflight; the completed nested runs above used the previous model.
-- **Not tested:** A worker reading or editing the repository, executing tests, or verifying an integrated code change. The text-only runs did not activate production routing or verify write approvals.
+The supported setup and fresh-machine procedure target **Hermes `v1.0.0` only**. The reference git installation reported source revision `2e0157dd930767521e3f9ed1a7f61a7b59a0576d`. Use the version check in [developer setup](developer-setup.md) before provisioning; a version match without a reported source revision is not proof of the same source build.
+
+On the reference workstation, named intake handoffs and a supervisor → local-worker scratch coding task completed; the supervisor and coordinator independently ran **5/5** acceptance tests. A separate worker-edited policy draft passed **3/3 static checks**. Those historical observations do not prove the flexible policy's judgment, efficiency, an edited real repository, a hardware test, or a fresh-machine installation. See [developer setup](developer-setup.md) for a current-version fresh-session route check and the distinction between configuration, inference, and independently verified work.
 
 On the blended installation the supervisor has file and terminal access for approved builds, tests and scoped takeover. A role prompt **does not grant write access**. Flash only with explicit target/image approval and one bench operator; a compiled image does not prove a successful flash or device test. Sending a message, changing billable time, purchasing, releasing a design, or writing outside an approved workspace requires separate human approval.
