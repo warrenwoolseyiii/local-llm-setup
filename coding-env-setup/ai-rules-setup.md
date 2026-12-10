@@ -8,7 +8,7 @@ This checkout is already configured. Open its root as the workspace. These are i
 | Hermes | `.hermes.md` from the project tree; the profile's `SOUL.md` remains separate | Start Hermes in this repository. Ask when to use raw Git output. Project rules do not change delegation depth or enable a terminal. See [specialist setup](hermes-setup/README.md). |
 | GitHub Copilot Chat (VS Code) | `.github/copilot-instructions.md` | Open **Chat: Open Customizations → Instructions** or check the response's references where available. See [Copilot setup](copilot-chat-setup.md). |
 
-For Hermes model selection and optional cross-project automatic monitoring, use [worker setup](hermes-setup/developer-setup.md). This is separate from project-rule installation. The `--hermes-worker` mode of the two coding-environment entry points runs that wizard; bare invocations below still only preview project rules.
+For Hermes model selection, first look up the profile in the [model manifest](hermes-setup/model-manifest.json), then follow the [binding and worker setup guide](hermes-setup/developer-setup.md#bind-models-from-the-manifest). This is separate from project-rule installation. The `--hermes-worker` mode of the two coding-environment entry points runs that wizard; bare invocations below still only preview project rules.
 
 ## Apply to another repository
 

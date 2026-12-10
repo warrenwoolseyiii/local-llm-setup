@@ -17,10 +17,10 @@ Follow the [Windows Ollama + Tailscale guide](llm-server-setup/windows-ollama-se
 | Client | Start here | Use it for |
 |---|---|---|
 | Zoo Code | [Mode and provider setup](coding-env-setup/zoo-code-model-assignment.md) | Orchestrator → read-only supervisor → scoped Qwen worker; direct Ask and Debug still work. |
-| Hermes | [Specialists and developer setup](coding-env-setup/hermes-setup/README.md) | Six engineering roles, direct local tasks, or a separately tested read-only nested route. Project instructions do not activate production routing. |
+| Hermes | [Specialists and developer setup](coding-env-setup/hermes-setup/README.md) | Large-context intake, a designer for architecture and diagnostics, and supervised local-first implementation. Model bindings and route setup are separate from permissions. |
 | GitHub Copilot Chat | [Workspace instructions and model selection](coding-env-setup/copilot-chat-setup.md) | IDE chat with repository rules; select an approved local endpoint explicitly where supported. |
 
-**Set up a Hermes worker:** after creating the named profile, run `python coding-env-setup/hermes-setup/configure_worker.py`. Choose an installed model on your local or private Ollama host and enable the Desktop monitor when prompted. [Profile setup](coding-env-setup/hermes-setup/developer-setup.md) · [Watch from the client or host](coding-env-setup/hermes-setup/worker-monitor.md).
+**Choose Hermes models:** the [profile/model manifest](coding-env-setup/hermes-setup/model-manifest.json) maps each profile to its service, Hermes provider, model ID and API mode. Follow the [binding instructions](coding-env-setup/hermes-setup/developer-setup.md#bind-models-from-the-manifest). For the local worker, the wizard verifies the selected tag on your approved Ollama host before you confirm; it can also enable the Desktop monitor. [Profile setup](coding-env-setup/hermes-setup/developer-setup.md) · [Watch from the client or host](coding-env-setup/hermes-setup/worker-monitor.md).
 
 ## 3. Reuse the rules
 

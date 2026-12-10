@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "bindings": {
+    "main": {
+      "service": "GitHub Copilot",
+      "provider": "github-copilot",
+      "model": "gpt-6.1-terra",
+      "api_mode": "codex_responses"
+    },
+    "design": {
+      "service": "GitHub Copilot",
+      "provider": "copilot",
+      "model": "gpt-6.2-astra",
+      "api_mode": "codex_responses"
+    },
+    "review": {
+      "service": "GitHub Copilot",
+      "provider": "copilot",
+      "model": "gpt-6.2-sol",
+      "api_mode": "codex_responses"
+    },
+    "local": {
+      "service": "Ollama",
+      "provider": "custom",
+      "model": "qwen3.5:latest",
+      "api_mode": "chat_completions"
+    }
+  },
+  "profiles": {
+    "default": "main",
+    "designer": "design",
+    "systems-architect": "design",
+    "mechanical-fea": "design",
+    "pcb-specialist": "design",
+    "project-ops": "design",
+    "code-supervisor": "review",
+    "local-coding-worker": "local"
+  }
+}

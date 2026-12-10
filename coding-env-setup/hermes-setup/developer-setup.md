@@ -1,6 +1,6 @@
 # Developer setup: Hermes profile delegation
 
-Use these steps to reproduce the **read-only** setup, not to enable unattended coding. Commands below use Bash (Git Bash on Windows). Start in `coding-env-setup/hermes-setup` with the existing default profile active. The [profile list](README.md) gives the six names and their model assignments.
+Use the read-only baseline for initial setup. The blended workflow in step 3 adds named routing and command verification, not permission to change arbitrary files or devices. Commands use Bash (Git Bash on Windows). Start in `coding-env-setup/hermes-setup`. See the [roles](README.md) and [model assignments](model-manifest.json) for `default` and the seven specialists.
 
 ## 1. Check what is already installed
 
@@ -19,17 +19,15 @@ OLLAMA_BASE=${OLLAMA_BASE%/}
 curl --fail --silent --show-error "$OLLAMA_BASE/v1/models"
 ```
 
-Keep existing profiles, credentials, and routes. Use the approved host where the local weights are installed. The picker in step 2 asks which exact installed tag to use; there is no recommended or silently selected model. If the catalog is empty, check the host before considering a download. Confirm both Copilot model IDs in your account as well. A model listing is not an inference test.
+Keep existing profiles, credentials, and routes. Use the approved host where the local weights are installed. For `local-coding-worker`, compare the manifest's exact tag with the installed catalog; the wizard never silently selects it. If the tag is absent, stop rather than substituting or downloading another model. Confirm each hosted binding against its provider's catalog for your account as well. A model listing is not an inference test.
 
-On a fresh install, `plugins show` may report `Plugin 'advanced-delegation' not found` and `hermes delegation` may be an unknown command: the plugin supplies the command. `hermes plugins search advanced-delegation` checks the catalog without installing it. If the owner approves, run `hermes -p default plugins install advanced-delegation --enable`, then repeat `plugins show` and `delegation config --show` in `default`. Keep the existing backend, routes and spawn depth; the fixture supplies the first hop temporarily. If a required model or plugin is missing, stop for owner approval; don't substitute a model, download a plugin without approval, or print an auth file. Selecting Copilot on a new profile can trigger Hermes's automatic plugin migration; check policy **before** selecting it.
+On a fresh install, `plugins show` may report `Plugin 'advanced-delegation' not found` and `hermes delegation` may be an unknown command: the plugin supplies the command. `hermes plugins search advanced-delegation` checks the catalog without installing it. If the owner approves, run `hermes -p default plugins install advanced-delegation --enable`, then repeat `plugins show` and `delegation config --show` in `default`. Do not change existing routes during inventory; review step 3 before switching the intake backend. If a required model or plugin is missing, stop for owner approval; don't substitute a model, download a plugin without approval, or print an auth file. Selecting Copilot on a new profile can trigger Hermes's automatic plugin migration; check policy **before** selecting it.
 
-For orchestration across repositories, **merge** the following into the existing default profile’s `SOUL.md` (beside the path from `hermes -p default config path`). Do not replace its identity or change approvals:
-
-> Prioritize orchestration. Own design, scope, dependencies, and acceptance checks; delegate bounded execution to the lowest-cost capable worker. Use Sonnet for supervised dependent steps. Tell each subagent to stop and return on completion or blockage with the deliverable, checks, evidence, untested items and blockers. Verify results before closing. If the route is unavailable, use an authorized restricted named-profile session or report the blocker; never silently substitute a cloud model.
+For cross-project use, merge [intake-rule.md](intake-rule.md) into the default `SOUL.md` (beside `hermes -p default config path`), replacing obsolete orchestration guidance, **not** the identity or monitor block. Merge the `designer` and updated `code-supervisor` souls from [roles.json](roles.json) into the matching profiles. Protected instruction edits require approval; writing a repo copy does not update a live persona.
 
 ## 2. Create and seed the specialists
 
-Repeat the block for each **new** profile, setting `p` to a name from [roles.json](roles.json). The `description` is what the coordinator should see; `soul` is the specialist's `SOUL.md`. This example leaves API keys and aliases alone. Run in a subshell so failure stops that profile's setup.
+If the profiles already exist, skip this block and go directly to [Bind models from the manifest](#bind-models-from-the-manifest). Keep the existing per-profile tool grants and approvals. Repeat the block only for each **new** profile, setting `p` to a name from [roles.json](roles.json). The `description` is what the coordinator should see; `soul` is the specialist's `SOUL.md`. This example leaves API keys and aliases alone. Run in a subshell so failure stops that profile's setup.
 
 ```bash
 (
@@ -54,9 +52,56 @@ Repeat the block for each **new** profile, setting `p` to a name from [roles.jso
 )
 ```
 
-Bind only the **named** profiles. For each of the five Copilot profiles, use `hermes -p NAME model` and select the verified Copilot model from the table. Use the existing login; don't copy `.env` or `auth.json`. On the tested account Astra used the Responses API and Sonnet used Chat Completions.
+### Bind models from the manifest
+
+Run these commands from `coding-env-setup/hermes-setup`. The manifest is a **setup reference**, not a file Hermes loads at runtime. Reading or editing it does not switch a running profile.
+
+```bash
+python profile_models.py                    # all profiles, no network or credentials
+python profile_models.py code-supervisor    # show one profile's assignment
+```
+
+`profiles` maps a profile name to an entry in `bindings`. Each binding specifies the service (where the model is accessed), the exact Hermes `model.provider`, `model.default` (the `model` field), and `model.api_mode`. The default on the reference device uses the `github-copilot` provider alias; its named Copilot profiles use `copilot` for the same service. `custom` on the local binding means your approved Ollama server, not a hosted fallback. Credentials and private host addresses do not belong in this file.
+
+To switch several profiles together, edit their shared binding. To change just one, copy the binding under a new name, change its values, and point only that profile to it. For a machine-specific blend, keep a separate file outside the repo and pass `--manifest PATH` to `profile_models.py` throughout setup. `roles.json`, delegation routes, and tool permissions are independent of these assignments.
+
+1. **Existing installation:** skip profile creation and the fresh-install permissions block. Compare `default` too, but do not change it unless the owner requests that change. Never copy a `.env` or `auth.json` from another profile.
+2. **Hosted specialist:** set `p` to the profile name. Run `python profile_models.py "$p"`, then `hermes -p "$p" model`. Select the indicated service/provider and exact model in that profile only. Use the provider's approved sign-in and endpoint; if switching services, do not reuse the previous provider's URL or key. Stop if the model, plugin or required approval is missing.
+3. **Local worker:** follow the wizard below; select the manifest's exact installed tag. The monitor and local launcher require a locally backed Ollama model with no cloud fallback; editing the manifest does not change those safeguards.
+4. **Read back the effective binding** after configuration: `python profile_models.py --check "$p"` for one profile, or omit `"$p"` for all. This compares the three model settings without running inference. Then use a fresh, scoped smoke test for the profile you changed.
 
 **Check sign-in from the named profile:** `hermes -p default auth status copilot` can say `logged in` while `hermes -p code-supervisor auth status copilot` says `logged out`. `--no-credentials` does not copy the default profile’s `.env`. A Copilot token supplied only there is not a shared login. In an interactive terminal, run `hermes -p default auth add copilot` and complete the GitHub device sign-in yourself. Recheck each named Copilot profile and run a one-turn prompt there. If a profile still cannot sign in through the shared login, use `hermes -p NAME auth add copilot` for that profile. Do not copy tokens or auth files, or use a successful prompt from `default` as evidence that a specialist works.
+
+A successful direct login is necessary but does not prove a **routed** Copilot child can authenticate. In a fresh intake session, test `designer` and `code-supervisor` separately with a harmless named, text-only handoff. Inspect the returned route and child result, not just the parent exit code. If a delegated call reports missing credentials although the direct profile works, report a routed-auth failure; do not copy credentials, add a cloud fallback, count it as a local-worker failure, or pretend the handoff succeeded. A directly launched supervisor can still verify authorized commands while the intake route is being repaired.
+
+### Approval policy, alias checks, and workflow verification
+
+The new-profile example above starts with `approvals.mode manual`. Keep the operator's explicit policy: **off is an opt-in**, not a universal default. It disables approval checks profile-wide, affects other sessions and may skip prompts for untrusted MCP writes. It is not a filesystem sandbox or consent for unrelated side effects. The reference operator requested `off` for the unattended test. On an explicit request to make the same profile-wide change, the following commands set and read back the seven named profiles; they do not change `default`:
+
+```bash
+(
+  set -e
+  for p in code-supervisor designer local-coding-worker mechanical-fea pcb-specialist project-ops systems-architect; do
+    hermes -p "$p" config set approvals.mode off
+    mode=$(hermes -p "$p" config get approvals.mode --json)
+    if [ "$mode" != '"off"' ]; then
+      printf '%s: approval setting not verified\n' "$p" >&2
+      exit 1
+    fi
+    printf '%s: off\n' "$p"
+  done
+)
+```
+
+`python profile_models.py --check` compares provider, model and API mode as **exact strings**. On the reference installation it reports a mismatch for `code-supervisor`: the manifest says `copilot`, while the profile reports `github-copilot`. The installed GitHub Copilot API plugin documents these as aliases; `copilot-acp` is a different CLI/ACP integration. An exact-string mismatch can therefore coexist with a working route, but neither an alias nor a configuration check proves authentication or inference. Do not silently change a profile or the manifest merely to hide the warning.
+
+For current-version verification, establish the serving build, then compare a direct specialist control with actual `default` → `designer` and `default` → `code-supervisor` handoffs. Verify the child profile, model, status and result. For the full coding route, run a bounded scratch task through `default` → `code-supervisor` → `local-coding-worker`, match the worker's parent ID to the supervisor session, and require the supervisor's own test command, a nonzero test count and exit code 0. Verify the artifact independently. A direct worker chat, a text-only handoff or the historical fixture below does not prove that full chain.
+
+On the reference workstation, Hermes `v1.0.0` at source revision `2e0157dd9307` completed both named first-hop checks, a scratch coding task for which the supervisor independently ran five passing acceptance tests, and a second read-only worker handoff. The earlier missing-credentials failure did not recur; its root cause remains unknown. These results are evidence for that build and setup, not a guarantee for another installation or a device test.
+
+Docker as a **terminal backend** leaves the Hermes gateway, agents and model connections on the host while configured terminal and file operations run in containers. Host-side web and MCP tools are not isolated by that container, and a writable bind-mounted scratch directory persists on the host. On Windows, a drive-letter host cwd can be mounted even when automatic cwd mounting is disabled; an explicit in-container `/workspace` cwd may be needed. Inspect the actual mounts, UID, network and privileges, and check for unintended credential or cache exposure before trusting the boundary. Read-only mounts can still expose data, and file-edit tools may not require shell approval. Test only operator-approved disposable canaries; a sandbox is not proof of safe hardware access.
+
+Before an actual local-worker dispatch from Desktop, the outer coordinator opens or reuses the visible [worker monitor](worker-monitor.md) and passes `monitor owned by caller`. When using the `run_local_task.py` CLI launcher, the launcher owns the monitor. Do not start a second monitor, invent progress percentages, or show transcript excerpts by default.
 
 ### Choose the worker model and enable its monitor
 
@@ -66,7 +111,7 @@ From this directory, with `local-coding-worker` already created and restricted:
 python configure_worker.py
 ```
 
-The wizard asks for the **native Ollama origin**, lists the locally backed models installed there, then asks **which model Hermes should use**. Enter a menu number or the exact tag, including any namespace and quantization suffix. Even a one-model catalog requires a choice. Confirm to set and read back only the worker’s provider, `/v1` endpoint, tag and API mode. It never pulls a model or runs inference. Re-run to switch; use `--preview` to try the picker without writing anything. Declining or an invalid choice leaves the worker unchanged.
+The wizard asks for the **native Ollama origin**, lists the locally backed models installed there, then asks **which model Hermes should use**. From `python profile_models.py local-coding-worker`, enter the exact `model` tag (or its matching menu number), including any namespace and quantization suffix. Even a one-model catalog requires a choice. Confirm to set and read back only the worker’s provider, `/v1` endpoint, tag and API mode. It never pulls a model or runs inference. Re-run to switch; use `--preview` to try the picker without writing anything. Declining or an invalid choice leaves the worker unchanged.
 
 A separate prompt offers to append the [auto-monitor rule](monitor-rule.md) to the **default coordinator’s** `SOUL.md`. Accept for cross-project Desktop monitoring, then start a fresh chat. The rule contains this checkout’s absolute path: keep the checkout available. An identical block is reused; a moved checkout or edited block needs a manual merge. To inspect/render it without writing: `python configure_worker.py --print-monitor-rule`. To undo, remove only the marked `local-llm-setup:worker-monitor` block; for a single task simply ask for no monitor. Existing named profiles are not reseeded. Merge the monitor guidance from [roles.json](roles.json) into existing supervisor/worker personas if needed; do not replace their instructions or grant shell tools.
 
@@ -87,7 +132,26 @@ hermes -p code-supervisor config set delegation.max_concurrent_children 1
 hermes -p code-supervisor delegation config --show
 ```
 
-In the picker choose **Profile routes**, add `local-coding-worker` with its description, and make it the default for untagged **subtasks**. Do not select Model routes: that chooses a model, not the worker's persona. Leave `default` unchanged. The two-level test supplies its first hop temporarily; a profile-route default alone does not decide which user requests should be delegated.
+On the supervisor choose **Profile routes**, add only `local-coding-worker`, and select it as its default child. On intake explicitly select `designer` or `code-supervisor` per handoff. Review any existing custom routes before running the following; the intake route object is replaced. Do not put a worker/provider fallback on the local model.
+
+```bash
+routes=$(python -c 'import json; print(json.dumps(json.load(open("intake-routes.json",encoding="utf8"))),end="")')
+hermes -p default config set delegation.backends.profile_routes "$routes"
+hermes -p default config set delegation.orchestrator_enabled true
+hermes -p default config set delegation.max_spawn_depth 2
+hermes -p default config set delegation.inherit_mcp_toolsets false
+hermes -p default config set delegation.subagent_auto_approve false
+hermes -p default config set delegation.backend profile_routes
+hermes -p code-supervisor config set delegation.inherit_mcp_toolsets false
+hermes -p code-supervisor config set delegation.oneshot_max_children 3
+hermes -p default delegation config --show
+```
+
+For the reference intake model this account advertises a 1,000,000-token context window: `hermes -p default config set model.context_length 1000000`. Recheck the catalog and update or unset this override if changing models. Long-context prices may differ from the default tier; the primer shares the window with instructions, tools and replies.
+
+Keep the designer text/web-only; give it evidence in its brief. For the **approved blended** coding setup, the supervisor CLI needs `file`, `terminal` and `delegation`; the worker needs `file` and `terminal` for scoped implementation and must not delegate. Preserve existing `web` and other per-profile restrictions. If provisioning from the read-only baseline, first verify workspace controls, remove **only** `file` and `terminal` from those two profiles' deny lists and enable those toolsets on their CLI. Verify the effective tools with `hermes -p NAME tools list --platform cli` before a fresh session; no blanket approvals. A delegated child cannot grant a tool the parent lacks. Keep `delegation.subagent_auto_approve` false. If a hardware command needs interactive approval unavailable in a nested run, stop and use an explicitly approved interactive supervisor session. Do not delegate board ownership to the local worker.
+
+The three-failure threshold is a role instruction per bounded item, **not** a server retry or reservation. Keep evidence for each completed attempt and reconcile partial outputs before takeover. The CLI one-shot child budget is per session, not per item: use another scoped session for additional items if exhausted; do not treat budget exhaustion as three failed attempts. The worker monitor remains observational.
 
 ## 4. Verify before using it
 
@@ -101,7 +165,7 @@ python read_only.py
 python read_only.py --run 'Return a five-line brief for reviewing a documentation change. No edits.'
 ```
 
-Use the Python interpreter from the Hermes installation (`python -c 'import hermes_cli'` should succeed). [read_only.py](read_only.py) targets Hermes `v0.23.5`, the named Copilot models and your selected worker tag, `https://api.business.githubcopilot.com`, and `http://localhost:11434/v1`. It refuses an existing managed-policy directory. On Hermes `v0.23.6`, the old `tools.delegate_tool_routes` import is absent even in the Hermes interpreter; a `ModuleNotFoundError` there is a fixture compatibility failure, not a failed inference. If your version, account endpoint, or worker endpoint differs, or an administrator manages your installation, **do not disable the checks**; use an approved fixture for that environment.
+Use the Python interpreter from the Hermes installation (`python -c 'import hermes_cli'` should succeed). [read_only.py](read_only.py) is a historical fixture pinned to Hermes `v0.23.5`, `gpt-6.2-astra` / `claude-sonnet-5.5` and your selected worker tag. Its approved endpoints are `https://api.business.githubcopilot.com`, and `http://localhost:11434/v1`. It refuses an existing managed-policy directory. On Hermes `v0.23.6`, the old `tools.delegate_tool_routes` import is absent even in the Hermes interpreter; a `ModuleNotFoundError` there is a fixture compatibility failure, not a failed inference. If your version, account endpoint, or worker endpoint differs, or an administrator manages your installation, **do not disable the checks**; use an approved fixture for that environment.
 
 Without `--run`, expect both routes to resolve and **no inference**. With `--run`, look for two `subagent.complete` events: the worker’s `parent_id` must match Sonnet's `subagent_id`. A marker reply or a successful preflight alone does not prove nesting. If the worker model is listed but times out, check `ollama ps` and retry after competing work finishes; don't restart a shared server just for this test.
 
