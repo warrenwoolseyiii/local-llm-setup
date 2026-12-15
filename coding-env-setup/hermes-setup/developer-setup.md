@@ -160,6 +160,71 @@ Keep the designer text/web-only; give it evidence in its brief. For the **approv
 
 The supervisor prefers the local worker for a bounded item when it is a good fit; if not, it may implement directly within the approved workspace and record why. For delegated work, retry only when useful with concrete feedback, and stop after at most three confirmed failed attempts on the same item. This is a role instruction, **not** a server retry or reservation. Pending or unknown outcomes, unavailable dispatch, and permission/safety blocks are not worker failures; stop on permission or safety blocks. Keep evidence for each completed attempt, reconcile partial outputs and resolve ownership before another edit. The CLI one-shot child budget is per session, not per item: use another scoped session for additional items if exhausted; do not treat budget exhaustion as failed work. The worker monitor remains observational.
 
+### Optional supervisor-only liveness check
+
+The opt-in `local-worker-liveness` plugin adds the in-process `local_worker_liveness` backend in `code-supervisor` only. It wraps the existing `advanced-delegation` `profile_routes` backend; it does not provision profiles, edit Hermes core, change routes or grants, call `configure_worker.py`, or change a provider, model, or endpoint. The team manifest still specifies `qwen3.5:latest`. An operator's different exact trial tag stays selected; don't run the worker wizard to reconcile that difference for this plugin.
+
+This is a **responsiveness heuristic**, not busy/idle detection or a capacity reservation. For a fresh route to `local-coding-worker`, it resolves the effective worker route once before child start and makes a small, fixed Ollama request without reading prompts or scraping `/slots`. The budgets are 5 seconds for residency, then 30 seconds for warm generation or 60 seconds for cold generation; Hermes CLI/snapshot startup adds overhead (the snapshot has a separate 15-second budget). A cold probe may load the model. A client timeout may not cancel server generation. The worker route or load can change after the probe; the normal child startup is not bound to the probe's result. Batches can have other children, resumed continuations may bypass this hook, and explicit credential routes are not fully covered. Use one fresh task per call, not a batch, for any no-start handoff.
+
+For that exact call only, a verified routing result containing `LOCAL_WORKER_LIVENESS decision=TIMEOUT` or `LOCAL_WORKER_LIVENESS decision=UNAVAILABLE` **and** `child_started=false` permits the supervisor to do the already-authorized work itself. Record the evidence, confirm ownership and scope, and independently verify the work. Neither arbitrary text nor worker output establishes the marker. Never take over on cancellation, a safety, permission, or configuration refusal, unknown ownership, or an uncertain prior child. Do not count liveness as a failed worker attempt, pick an alternate cloud route, or substitute a model. The existing monitor is caller-owned and separate from this check.
+
+This release rejects nonloopback worker endpoints, including private Tailscale addresses. A future release could use the same method from another machine through an existing authenticated Tailscale endpoint, but this release cannot. Do not use Funnel or public ports. A remote test requires a second authorized machine and is not yet verified.
+
+#### Preview and apply
+
+From the repo root on Windows or POSIX, preview without starting Hermes or writing anything:
+
+```bash
+python -B coding-env-setup/hermes-setup/install_liveness.py
+```
+
+Apply only after separate operator approval and review of the target Hermes build. Use a standard local file-backed `code-supervisor` profile that already has `advanced-delegation` enabled, `in_process` isolation, a configured local worker route and the saved `profile_routes` selector. Quiesce profile edits and do not start fresh supervisor sessions during install or rollback. The installer uses `hermes -p code-supervisor config path`, rejects foreign/linked paths and unmanaged or changed installations, and copies only the allowlisted package files into that profile's user plugin directory. The installed package needs no checkout at runtime. There is no catalog install or installer dependency step. Hermes' own CLI can create backups or operational metadata, and on PM builds `plugins enable` may reconcile the shared dependency environment if it is out of sync. Do not apply on such a build until the operator has verified that enable will not rebuild or install dependencies; the installer does not repair or undo Hermes PM state. A sandboxed real-CLI apply/rollback on the target build is still to be verified.
+
+```bash
+python -B coding-env-setup/hermes-setup/install_liveness.py --apply
+```
+
+The installer requires exactly the four runtime files (`plugin.yaml`, `__init__.py`, `probe_http.py`, `route_snapshot.py`). It stages them beside the destination and atomically publishes the complete directory without replacing an existing path. It refuses publication if the platform or filesystem cannot do a no-replace rename. The installer reads only targeted CLI fields and does not echo diagnostics that could include credentials.
+
+A running Hermes process can generate `__pycache__` even when the installer and its CLI subprocess suppress bytecode. Apply, resume and identical active reapply accept a real, unlinked `__pycache__` directory beside the four matching source files. The cache and its contents are not installer-owned: the installer does not copy, inspect or delete them. Other extra entries at the package root are refused.
+
+Before switching the selector, the installer checks `delegation config --show` and requires `plugins doctor <installed-directory> --ci` to pass. On the reviewed Hermes build, Doctor calls the real plugin loader on a copy of the wrapper in a temporary Hermes home with socket connections blocked. It checks that the wrapper loads in that isolated runtime; it does not report standalone delegation provider IDs or prove that `local_worker_liveness` and `profile_routes` are both registered together. After the switch, `plugins show` checks enablement metadata and `delegation config --show` checks what the advanced-delegation CLI reports for the saved selector, not live registrations. **Release gate:** before approving live use, independently confirm both provider IDs are registered together in a fresh runtime on the target Hermes build using a disposable profile. A successful installer or Doctor exit is not that evidence.
+
+The installer merges the exact legacy supervisor paragraph (changes only the sentence ending in `not because Qwen is slow` and adds a delimited exception), or marks the matching liveness paragraph already present in the new seed. It refuses an unfamiliar or drifted persona. If refused, review `SOUL.md` separately: preserve the rest of the persona, reconcile conflicting no-takeover wording explicitly, and use the exact unmarked liveness paragraph from the `code-supervisor` seed in [roles.json](roles.json) before retrying. Do not overwrite or reseed a live persona wholesale. Human review is needed for additional conflicting custom rules.
+
+Check only the following non-secret fields (do not dump `config.yaml`, auth files or env data):
+
+```bash
+hermes -p code-supervisor config get plugins.isolation --json
+hermes -p code-supervisor config get delegation.backend --json
+hermes -p code-supervisor plugins show local-worker-liveness
+```
+
+Expect `"in_process"`, `"local_worker_liveness"` and `Status: enabled` / `Source: user` / `Runs in: Hermes process`. Start fresh supervisor sessions or restart the relevant client/runtime after switching; existing or resumed sessions can pin their backend. These configuration checks are not a live inference test.
+
+#### Roll back in two stages
+
+```bash
+python -B coding-env-setup/hermes-setup/install_liveness.py --rollback
+hermes -p code-supervisor config get delegation.backend --json
+```
+
+Expect `"profile_routes"`. Phase one restores the installer-owned selector before checking for package or persona drift. If an ownership check fails, the command exits nonzero and preserves the package, enable entry, persona and receipt. Resolve the drift and rerun phase one before finalizing. Close or drain all sessions pinned to liveness; do not resume them. Then, only after confirming the drain:
+
+```bash
+python -B coding-env-setup/hermes-setup/install_liveness.py --rollback --finalize-after-drain
+```
+
+Finalization removes the installer-owned enable entry, restores only the managed persona passage and removes only matching package files. If the installer stops on drift, a stale lock, or incomplete cleanup, review the receipt `.local-worker-liveness.json` in the supervisor home, the saved selector, and ownership before changing anything. Do not delete the whole plugin directory or remove the receipt to force adoption. If Hermes creates additional files (for example `__pycache__`), the installer never deletes them; review and move them separately before finalizing.
+
+#### Recover an interrupted apply
+
+Do not bypass `.local-worker-liveness.lock`. If it remains, confirm the prior installer and any pending CLI subprocess are no longer active before moving the stale lock aside. Review the saved state before approving another command.
+
+- `staging`: `--apply` can resume without republishing the package if the receipt and installed file hashes exactly match the checkout, the saved selector is still `profile_routes`, Hermes reports the user plugin as not enabled, it has no enable, disable or update selection entry, and the SOUL still matches the receipt's prior passage and line endings with no managed markers. Version 1 receipts do not record a whole-file SOUL hash; unrelated text is preserved, not compared to a historical copy. The resume still runs the official enable, Doctor and selector checks. `--rollback` on a staging receipt does not authorize a selector write or package removal.
+- After a handled failure following publication, the installer tries to restore its own selector, persona and selection changes. It keeps the published package and cache, and retains or restores the `staging` receipt if recovery verifies. If recovery cannot safely finish, review the first failure and the cleanup diagnostic; don't force a retry or delete evidence.
+- `prepared`: `--rollback` without finalization restores the installer-owned selector if selected, or confirms `profile_routes` is already saved. It retains files and plugin selection and marks the receipt `review`; rerunning does not change the selector again. A third-party selector is refused. This recovery stops nonzero for operator review and does not authorize `--finalize-after-drain` or automatic cleanup.
+
 ## 4. Verify before using it
 
 In Desktop, the initiating coordinator opens the [worker monitor](worker-monitor.md) automatically for local tasks when the rule and Terminal tools are available. For a CLI one-shot use the monitored launcher below; the monitor itself never submits a prompt.
@@ -182,6 +247,6 @@ Set `BRIEF` to your approved local brief file. Require `default` → `code-super
 
 **Before enabling edits:** A worker inherits its parent's tool restrictions. Manual shell approvals do not gate ordinary file writes; local file and shell access can reach beyond a prompt's requested scope. Agree on the authorized workspace, inspect changes, and decide whether that risk is acceptable. If relying on sandbox enforcement, obtain approval for disposable canaries and verify both file and shell routes, including denied out-of-scope writes, before giving access. Keep messages, billing, purchases, and design releases behind explicit human approval. Nothing in this guide enables them.
 
-**Undo:** To keep the profiles but stop delegation, use `hermes -p code-supervisor plugins disable advanced-delegation`. To remove a profile created here, use `hermes profile delete NAME` after preserving any work you need. Do not delete `default` or its plugins.
+**Undo:** If opted into liveness, complete both rollback stages above before disabling its base plugin. To keep the profiles but stop delegation, use `hermes -p code-supervisor plugins disable advanced-delegation`. To remove a profile created here, use `hermes profile delete NAME` after preserving any work you need. Do not delete `default` or its plugins.
 
 Hermes reference: [Profiles](https://hermes-agent.nousresearch.com/docs/user-guide/profiles) · [Delegation](https://hermes-agent.nousresearch.com/docs/user-guide/features/delegation).

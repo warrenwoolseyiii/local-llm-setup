@@ -37,6 +37,8 @@ Acceptance check: Give a pass/fail condition and say what evidence to return.
 
 Example for a docs-only task: “Return the handoff template as text. It passes if it has exactly five labeled lines and the Context line asks for source text rather than prior chat history.”
 
+The [optional supervisor liveness check](developer-setup.md#optional-supervisor-only-liveness-check) can decline a fresh local-worker route before child start. Only a verified no-start liveness result for that specific single task permits already-authorized supervisor self-work. It is not a busy/idle detector, a capacity reservation, or a switch to another model. The setup wizard does not install it or change the current worker tag on its behalf.
+
 ## Verified baseline and limits
 
 The supported setup and fresh-machine procedure target **Hermes `v1.0.0` only**. The reference git installation reported source revision `2e0157dd930767521e3f9ed1a7f61a7b59a0576d`. Use the version check in [developer setup](developer-setup.md) before provisioning; a version match without a reported source revision is not proof of the same source build.
