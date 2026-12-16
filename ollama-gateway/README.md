@@ -199,7 +199,7 @@ curl -si http://<TS_IP>:11434/api/chat -H 'Content-Type: application/json' \
 # 423 + X-Gateway-State: BUSY + "code":"LOCAL_MODEL_BUSY"  => send to cloud
 ```
 
-> **Turn OFF Zoo's "auto-retry failed API requests" for the local (Simple) profile.** Zoo retries *any* failure after a delay regardless of status code; that is hidden waiting the gateway cannot prevent. The worker should end the task, and the supervisor re-delegates the same brief (or the remaining scope plus the partial report) to `cloud-worker`. The supervisor/mode/MCP pieces (H1-H5) are separate work; see PLAN.md §11-12.
+> **Turn OFF Zoo's "auto-retry failed API requests" for the local (Local) profile.** Zoo retries *any* failure after a delay regardless of status code; that is hidden waiting the gateway cannot prevent. The worker should end the task, and the supervisor re-delegates the same brief (or the remaining scope plus the partial report) to `cloud-worker`. The supervisor/mode/MCP pieces (H1-H5) are separate work; see PLAN.md §11-12.
 
 ## Known limitations
 

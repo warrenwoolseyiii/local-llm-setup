@@ -1,6 +1,18 @@
 # Zoo Modes Export
 
-Portable, git-trackable exports of `code-supervisor` and `qwen-worker` modes plus the Orchestrator-only route.
+Portable, git-trackable exports of `code-supervisor`, `qwen-worker` and `cloud-worker` modes plus the Orchestrator-only route.
+
+## Modes and Permissions
+
+- `code-supervisor`: plans, checks `local_model_status`, delegates via `new_task`. Routes to `qwen-worker` when IDLE, `cloud-worker` when BUSY/UNKNOWN or on a `423` / `LOCAL_MODEL_*` rejection.
+- `qwen-worker`: local implementation worker (Local profile, `qwen3.8-27B:163k` through the gateway).
+- `cloud-worker`: fallback worker on the Simple profile (cloud, `copilot/claude-haiku-5.5`). Never bind it to the Local profile.
+
+All three have groups `read, edit, command, mcp`.
+
+**Permission-equality rationale.** Zoo does not let a subtask inherit its parent's permissions: each mode has only its own groups. Other harnesses do inherit, so a supervisor with fewer permissions than its workers could be narrowed, or a worker widened, depending on the harness. Giving the supervisor the same groups as the workers makes delegation behave the same everywhere. `validate.sh` enforces the equality.
+
+**Delegate-only risk.** Because the supervisor can edit and run commands, "delegate-only" is a behavioural rule (instructions plus a marker that `validate.sh` checks), not a technical block. If the smoke test or a review shows the supervisor editing, tighten the instructions or add an audit.
 
 ## Artifact List
 
@@ -71,16 +83,28 @@ Global mode routing can be configured elsewhere; this export is workspace-local.
 
 Mode→API profile binding is stored in UI state, not `.roomodes`. No model ID or endpoint is set here.
 
-- Suggest Claude Sonnet profile for `code-supervisor`.
-- Suggest local Qwen3.5 profile for `qwen-worker`.
+- `code-supervisor` → Coding profile (Claude Sonnet).
+- `qwen-worker` → Local profile (`qwen3.8-27B:163k` via the gateway).
+- `cloud-worker` → Simple profile (cloud Haiku; never the Local profile).
 
-Profile binding is separate from this export; set in UI after reload. See `../zoo-code-model-assignment.md` for model assignment guidance. `../zoo-code-settings.json` is a separate settings export (current bindings for both modes) not required and not modified by this export.
+Profile binding is separate from this export; set in UI after reload. See `../zoo-code-model-assignment.md` for model assignment guidance. `../zoo-code-settings.json` holds the bindings (`modeApiConfigs`, including `cloud-worker`); import it via Zoo settings, then set the Local profile's `ollamaBaseUrl` to the gateway address. Turn off auto-retry for the Local profile by hand.
 
 ## Quick Validation
 
 ```sh
 sh coding-env-setup/zoo-modes-export/validate.sh
 ```
+
+`validate.sh` needs `sh` and `python3` with PyYAML. On Windows run it in WSL (`wsl sh coding-env-setup/zoo-modes-export/validate.sh`) and install PyYAML there (`pip install pyyaml` or `apt install python3-yaml`). The script must keep LF line endings (see `.gitattributes`).
+
+## Smoke Test (gateway routing)
+
+Prerequisite: `ollama-gateway-status` registered in MCP settings, auto-retry off for the Local profile, Zoo restarted.
+
+1. Gateway up and IDLE: run the supervisor on a small task; confirm it calls `local_model_status` and delegates to `qwen-worker`.
+2. Make the model busy (or stop Ollama so status is UNKNOWN); run again and confirm the work goes to `cloud-worker`.
+3. Force a `423` / `LOCAL_MODEL_*` rejection on a `qwen-worker` call (start a long local request just after the status check) and confirm the supervisor re-delegates to `cloud-worker`.
+4. Confirm the supervisor's own task made no edits.
 
 Plus smoke-test steps from `.roo/CODE-SUPERVISOR-ROUTING.md` (manual UI checks, not automated):
 

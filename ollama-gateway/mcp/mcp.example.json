@@ -1,0 +1,27 @@
+{
+  "_comment": "Registration snippet for Zoo. Global: Zoo MCP settings (mcp_settings.json). Project-local: .roo/mcp.json. Same shape for both. Replace <ts-ip> and the path. Option A (venv executable) is shown; option B (python -m) is under _alternative.",
+  "mcpServers": {
+    "ollama-gateway-status": {
+      "command": "C:/Users/<you>/Repos/local-llm-setup/ollama-gateway/mcp/.venv/Scripts/ollama-gateway-mcp.exe",
+      "args": [],
+      "env": {
+        "OLLAMA_GW_STATUS_URL": "http://<ts-ip>:11434/gateway/status",
+        "OLLAMA_GW_STATUS_TIMEOUT_S": "2"
+      },
+      "alwaysAllow": ["local_model_status"],
+      "disabled": false
+    }
+  },
+  "_alternative": {
+    "ollama-gateway-status": {
+      "command": "C:/Users/<you>/Repos/local-llm-setup/ollama-gateway/mcp/.venv/Scripts/python.exe",
+      "args": ["-m", "ollama_gateway_mcp"],
+      "env": {
+        "OLLAMA_GW_STATUS_URL": "http://<ts-ip>:11434/gateway/status",
+        "OLLAMA_GW_API_KEY": "<only if gateway security.api_keys is set>"
+      },
+      "alwaysAllow": ["local_model_status"],
+      "disabled": false
+    }
+  }
+}
