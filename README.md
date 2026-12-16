@@ -11,6 +11,7 @@ The goal is simple: keep your AI workflow fast, private where possible, and chea
 
 - [llm-server-setup/](llm-server-setup/) - Ubuntu Server setup and a Windows Ollama sharing guide.
 - [ollama-usage/](ollama-usage/) - Model-picking and `ollama` usage guidance after the server is up.
+- [ollama-gateway/](ollama-gateway/README.md) - Fail-fast gateway in front of Ollama: IP allowlist, one request at a time, instant 423 when busy, and a status endpoint for local-vs-cloud routing.
 - [coding-env-setup/](coding-env-setup/) - Local coding-environment scripts, RTK setup, Caveman setup, and shared AI rules.
 - [plans/](plans/) - Notes and planning docs for the local LLM workflow.
 

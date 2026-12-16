@@ -30,7 +30,7 @@ This guide covers setting up a dedicated headless Ollama server on Windows with 
 │         ↓                                                    │
 │  Ollama service starts before login                          │
 │         ↓                                                    │
-│  Port 11434 listening (localhost + Tailscale forward)        │
+│  Ollama on 127.0.0.1:11434; ollama-gateway on Tailscale IP   │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -196,12 +196,14 @@ ollama ps UNTIL
 Invoke-RestMethod http://127.0.0.1:11434/api/tags
 ```
 
-### Tailscale Forward
+### Remote access via the gateway
 
-```powershell
-tailscale serve --bg --tcp=11434 tcp://localhost:11434
-tailscale serve status
-```
+Do **not** run `tailscale serve --tcp=11434` (it hides client IPs and blocks
+the gateway's port). If it exists, remove it with
+`tailscale serve --tcp=11434 off`. Also set `OLLAMA_HOST=127.0.0.1:11434`,
+`OLLAMA_NUM_PARALLEL=1` and `OLLAMA_MAX_LOADED_MODELS=1`, then install the
+[Ollama Gateway](../ollama-gateway/service/install-windows.md), which listens
+on the Tailscale IP at 11434.
 
 ### Reboot Verification
 

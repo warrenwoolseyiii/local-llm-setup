@@ -103,6 +103,30 @@ The script runs in 7 phases, executed in order:
 
 Each phase is **idempotent** — it checks if it has already been completed and skips if so. Progress is tracked in `/var/tmp/llm-server-setup-progress`.
 
+## Gateway migration (recommended)
+
+The script still sets `OLLAMA_HOST=0.0.0.0` by default. To put the
+[Ollama Gateway](../ollama-gateway/README.md) in front of Ollama (IP allowlist,
+fail-fast 423 when busy), do this manually on the server:
+
+1. Set `OLLAMA_HOST="127.0.0.1"` in `llm-server.conf` **before** re-running the
+   `ollama` phase (otherwise it rewrites the override back to `0.0.0.0`), or edit
+   `/etc/systemd/system/ollama.service.d/override.conf` directly:
+   ```ini
+   [Service]
+   Environment="OLLAMA_HOST=127.0.0.1:11434"
+   Environment="OLLAMA_NUM_PARALLEL=1"
+   Environment="OLLAMA_MAX_LOADED_MODELS=1"
+   ```
+   then `sudo systemctl daemon-reload && sudo systemctl restart ollama`.
+2. Check `ss -tlnp | grep 11434` shows only `127.0.0.1:11434`.
+3. Install and start the gateway: [Linux service guide](../ollama-gateway/service/install-linux.md).
+   The existing UFW rule `allow in on tailscale0` already covers port 11434.
+4. Open WebUI (`--network=host`) keeps working against `127.0.0.1:11434`, but
+   it then bypasses the gateway (not tracked as BUSY).
+
+The installer script itself is not changed by this migration.
+
 ## After Setup
 
 ### Verify everything works

@@ -5,6 +5,13 @@ selected devices on your Tailscale network (tailnet). This is a manual setup;
 it does not install software, change Windows power settings, or run the Ubuntu
 server script.
 
+> **Recommended: use the [Ollama Gateway](../ollama-gateway/README.md).** It
+> sits on the Tailscale IP, enforces an IP allowlist, and rejects a second
+> concurrent request immediately instead of queueing. It requires Ollama on
+> `127.0.0.1` only and **no** `tailscale serve --tcp=11434` forwarder. See
+> [Gateway migration](#gateway-migration-recommended) below. Steps 2 and 3
+> describe the older direct-forwarder setup and are kept for reference only.
+
 ## Prerequisites
 
 - Ollama for Windows is installed and running.
@@ -39,7 +46,7 @@ reachable outside the tailnet depending on firewall rules. Serve does not
 change that exposure. Review your existing `OLLAMA_HOST` and firewall settings
 before proceeding; do not overwrite an existing configuration blindly.
 
-## 2. Share the local port over Tailscale
+## 2. Share the local port over Tailscale (legacy; skip when using the gateway)
 
 Check `tailscale serve status` first. If port 11434 already has a Serve or
 Funnel configuration, inspect it and choose a different external port rather
@@ -113,6 +120,36 @@ Ollama implements a subset of the OpenAI API; model capabilities, including
 tool calling, also vary. Test your actual harness workflow after basic chat.
 
 For a Continue example, see [Continue setup](../coding-env-setup/continue-setup.md).
+
+## Gateway migration (recommended)
+
+Run these yourself, in order. Details: [gateway README](../ollama-gateway/README.md), [Windows service guide](../ollama-gateway/service/install-windows.md).
+
+1. **Keep Ollama on loopback and limit concurrency** (then quit and restart Ollama):
+   ```powershell
+   setx OLLAMA_HOST "127.0.0.1:11434"
+   setx OLLAMA_NUM_PARALLEL "1"
+   setx OLLAMA_MAX_LOADED_MODELS "1"
+   ```
+2. **Remove the Tailscale TCP forwarder.** It hides client IPs (every
+   connection reaches the gateway from `127.0.0.1`, so the allowlist cannot
+   work) and occupies port 11434:
+   ```powershell
+   tailscale serve status
+   tailscale serve --tcp=11434 off
+   ```
+   Do not use `tailscale serve reset` unless you want to remove all Serve config.
+3. **Verify** `Get-NetTCPConnection -State Listen -LocalPort 11434` shows only `127.0.0.1`.
+4. **Install and start the gateway** (venv, `gateway.yaml` with your peers in
+   `security.allowlist`, firewall rule, NSSM or Task Scheduler): follow the
+   [Windows service guide](../ollama-gateway/service/install-windows.md).
+5. **Test** from another device: `curl http://<WINDOWS_TAILSCALE_IP>:11434/gateway/status`.
+
+Clients keep the same URL (`http://<WINDOWS_TAILSCALE_IP>:11434`). A busy
+model now returns HTTP 423 `LOCAL_MODEL_BUSY` immediately. Turn off Zoo's
+"auto-retry failed API requests" for the local profile. Local `ollama run`
+bypasses the gateway; see the gateway README for the loopback-listener workaround.
+The Host-header 403 in the troubleshooting section does not occur through the gateway.
 
 ## 5. Headless 256K Context Setup
 

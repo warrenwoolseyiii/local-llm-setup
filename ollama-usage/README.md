@@ -3,6 +3,8 @@
 Guide for pulling models, selecting models by VRAM, and using Ollama after server setup.
 
 > **Prerequisite:** Complete the server setup in [`llm-server-setup/`](../llm-server-setup/llm-server-setup-README.md) first.
+>
+> **Shared host?** If the [Ollama Gateway](../ollama-gateway/README.md) is installed, remote clients use it on the Tailscale IP, and a busy model answers HTTP 423 `LOCAL_MODEL_BUSY`. Local `ollama run` on the host bypasses the gateway.
 
 ## Pulling Models
 
