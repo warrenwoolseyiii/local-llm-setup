@@ -1,6 +1,6 @@
 # Zoo Modes Export
 
-Portable, git-trackable exports of `code-supervisor`, `qwen-worker` and `cloud-worker` modes plus the Orchestrator-only route.
+Portable, git-trackable exports of `code-supervisor`, `qwen-worker` and `cloud-worker` modes plus the Orchestrator-only route. Gateway and MCP tool these modes rely on: [`ollama-gateway/README.md`](../../ollama-gateway/README.md), [`ollama-gateway/mcp/README.md`](../../ollama-gateway/mcp/README.md).
 
 ## Modes and Permissions
 
@@ -16,7 +16,7 @@ All three have groups `read, edit, command, mcp`.
 
 ## Artifact List
 
-- `code-supervisor-qwen-worker.roomodes.json` — byte-identical copy of `.roomodes`.
+- `code-supervisor-qwen-worker.roomodes.json` — byte-identical copy of `.roomodes` (the source `.roomodes` is git-ignored, so `validate.sh` skips that check on a fresh clone).
 - `code-supervisor-qwen-worker.export.yaml` — YAML export with `customModes:` list; import format unverified (see limits).
 - `orchestrator-route/10-route-implementation-to-code-supervisor.md` — route rule copy.
 - `validate.sh` — POSIX sh validation script (read-only).
@@ -38,7 +38,7 @@ All three have groups `read, edit, command, mcp`.
 
 If target has no `.roomodes`: copy the file.
 
-If target has `.roomodes`: append the two objects into its `customModes` array, check for slug collisions, never overwrite other modes.
+If target has `.roomodes`: append the three objects into its `customModes` array, check for slug collisions, never overwrite other modes.
 
 ### Python3 Merge Snippet (jq-free)
 
@@ -73,7 +73,7 @@ Run this in the target workspace directory. Do not execute here.
 
 Copy `orchestrator-route/10-route-implementation-to-code-supervisor.md` to `<target>/.roo/rules-orchestrator/`. Note that `.roo` is gitignored in this repo; target repo may need its own tracking decision.
 
-Rollback: delete that file. Orchestrator returns to default `code` routing. Modes stay available. To remove modes too, delete the two entries from `.roomodes`.
+Rollback: delete that file. Orchestrator returns to default `code` routing. Modes stay available. To remove modes too, delete the three entries from `.roomodes`.
 
 ## Global Alternative
 
@@ -106,15 +106,15 @@ Prerequisite: `ollama-gateway-status` registered in MCP settings, auto-retry off
 3. Force a `423` / `LOCAL_MODEL_*` rejection on a `qwen-worker` call (start a long local request just after the status check) and confirm the supervisor re-delegates to `cloud-worker`.
 4. Confirm the supervisor's own task made no edits.
 
-Plus smoke-test steps from `.roo/CODE-SUPERVISOR-ROUTING.md` (manual UI checks, not automated):
+Plus manual UI checks (not automated):
 
-1. Reload VS Code window; confirm both modes appear in the mode picker.
-2. Select `code-supervisor`; choose Claude Sonnet profile if available.
-3. Select `qwen-worker`; choose local Qwen3.5 profile.
+1. Reload VS Code window; confirm the three modes appear in the mode picker.
+2. Select `code-supervisor`; confirm it uses the Coding profile (Claude Sonnet).
+3. Select `qwen-worker`; confirm it uses the Local profile (`qwen3.8-27B:163k`).
 4. Orchestrator mode, ask: "Add a comment line to README.md via implementation task."
 5. Expect: Orchestrator creates subtask in `code-supervisor` (not `code`).
-6. Supervisor creates nested subtask in `qwen-worker`; supervisor makes no edits.
-7. Confirm API provider/model per task header or request log — Sonnet for supervisor, Qwen3.5 for worker.
+6. Supervisor creates nested subtask in `qwen-worker` (or `cloud-worker` when the gateway says BUSY/UNKNOWN); supervisor makes no edits.
+7. Confirm API provider/model per task header or request log: Sonnet for supervisor, Qwen for `qwen-worker`, Haiku for `cloud-worker`.
 
 ## Limits
 

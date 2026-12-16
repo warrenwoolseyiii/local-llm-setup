@@ -6,7 +6,7 @@ Model-profile assignments per Zoo Code mode, balancing quality, context limits a
 
 The current Zoo Code export is [`zoo-code-settings.json`](zoo-code-settings.json). Import via Zoo Code settings → "Import Settings". The `ollamaBaseUrl` of the Local profile is blank in the repo copy; after importing, set it to the gateway address (`http://<gateway-tailscale-ip>:11434`, never the raw Ollama address).
 
-[`roo-code-settings.json`](roo-code-settings.json) is a **legacy** export from before the rename and is stale (older models, no supervisor/worker bindings). It is kept for history only.
+The old pre-rename `roo-code-settings.json` export no longer exists in this repo; use only `zoo-code-settings.json`.
 
 ## Current Profiles (from `zoo-code-settings.json`)
 
@@ -60,15 +60,15 @@ graph TD
 
 ### Routing
 
-Before each delegation the supervisor calls the `local_model_status` MCP tool: IDLE → `qwen-worker`; BUSY or UNKNOWN (gateway/Ollama down) → `cloud-worker`. If a `qwen-worker` call is rejected with `423` / `LOCAL_MODEL_*`, the supervisor re-delegates the same brief to `cloud-worker`. See `ollama-gateway/PLAN.md` §11–12.
+Before each delegation the supervisor calls the `local_model_status` MCP tool: IDLE (or COLD, which the gateway reports as available by default) → `qwen-worker`; BUSY or UNKNOWN (gateway/Ollama down) → `cloud-worker`. If a `qwen-worker` call is rejected with `423` / `LOCAL_MODEL_*`, the supervisor re-delegates the same brief to `cloud-worker`. Gateway behaviour: [`ollama-gateway/README.md`](../ollama-gateway/README.md) (original design notes: [`PLAN.md`](../ollama-gateway/PLAN.md), partly stale).
 
 ### MCP tool registration (manual)
 
-Register `ollama-gateway-status` in the global Zoo `mcp_settings.json` (recommended, Q17) or project `.roo/mcp.json`. Use [`ollama-gateway/mcp/mcp.example.json`](../ollama-gateway/mcp/mcp.example.json), replace `<you>` and set `OLLAMA_GW_STATUS_URL` to `http://100.119.161.123:11434/gateway/status`. Keep `alwaysAllow: ["local_model_status"]`. The supervisor machine's tailnet IP must be in the gateway `security.allowlist`.
+Register `ollama-gateway-status` in the global Zoo `mcp_settings.json` (recommended) or project `.roo/mcp.json`. Use [`ollama-gateway/mcp/mcp.example.json`](../ollama-gateway/mcp/mcp.example.json), replace `<you>` and set `OLLAMA_GW_STATUS_URL` to `http://<tailscale-ip>:11434/gateway/status`. Keep `alwaysAllow: ["local_model_status"]`. The supervisor machine's tailnet IP must be in the gateway `security.allowlist`. Details: [`ollama-gateway/mcp/README.md`](../ollama-gateway/mcp/README.md).
 
 ## Mode Definitions and Portability
 
-- Project modes: [`.roomodes`](../.roomodes) plus the Orchestrator rule in `.roo/rules-orchestrator/`. Reload the VS Code window after changes.
+- Project modes: `.roomodes` plus the Orchestrator rule in `.roo/rules-orchestrator/` (both git-ignored here, so local to each checkout). Reload the VS Code window after changes.
 - Portable copies, merge steps, smoke test and validation: [`zoo-modes-export/README.md`](zoo-modes-export/README.md).
 - Global availability: add the three mode entries to Zoo Code's global custom modes. This makes them selectable everywhere but does not enable routing; keep the routing rule project-local.
 

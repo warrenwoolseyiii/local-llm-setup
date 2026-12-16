@@ -8,7 +8,7 @@ This guide covers setting up a dedicated headless Ollama server on Windows with 
 - **Target**: Existing Windows development machine or dedicated Windows server
 - **User**: Runs as actual Ollama user (not SYSTEM/admin)
 - **Context**: 256K (262144) with optional 128K fallback
-- **VRAM**: ~11GB for qwen3.5:latest on 16GB VRAM / 32GB RAM (illustrative)
+- **VRAM**: depends on model, quantization and context; check `ollama ps`
 
 ## Prerequisites
 
@@ -74,7 +74,7 @@ Some Windows builds include a desktop slider for GPU memory allocation. Adjust b
 
 - **VRAM**: 16GB recommended minimum for 256K contexts
 - **RAM**: 32GB+ recommended
-- **Model**: qwen3.5:latest ~11GB VRAM usage (illustrative, not guaranteed)
+- **Model**: VRAM use depends on the model, quantization and context; check `ollama ps`
 
 Slider settings vary by Windows build and Ollama version. Consult the Ollama release notes for your specific version.
 
@@ -172,8 +172,8 @@ ollama list
 
 ```powershell
 # Load model into memory
-ollama pull qwen3.5:latest
-ollama run qwen3.5:latest "Hello"
+ollama pull <MODEL_NAME>
+ollama run <MODEL_NAME> "Hello"
 
 # Verify loaded models
 ollama ps
@@ -203,7 +203,7 @@ the gateway's port). If it exists, remove it with
 `tailscale serve --tcp=11434 off`. Also set `OLLAMA_HOST=127.0.0.1:11434`,
 `OLLAMA_NUM_PARALLEL=1` and `OLLAMA_MAX_LOADED_MODELS=1`, then install the
 [Ollama Gateway](../ollama-gateway/service/install-windows.md), which listens
-on the Tailscale IP at 11434.
+on the Tailscale IP at 11434 (overview: [gateway README](../ollama-gateway/README.md)).
 
 ### Reboot Verification
 
@@ -242,8 +242,8 @@ Remove-Item "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\OllamaHe
 
 | Provider type | Base URL | Model |
 |---------------|----------|-------|
-| Ollama | `http://<WINDOWS_TAILSCALE_IP>:11434` | Installed model name |
-| OpenAI-compatible | `http://<WINDOWS_TAILSCALE_IP>:11434/v1` | Installed model name |
+| Ollama | `http://<WINDOWS_TAILSCALE_IP>:11434` (the gateway) | Installed model name |
+| OpenAI-compatible | `http://<WINDOWS_TAILSCALE_IP>:11434/v1` (the gateway) | Installed model name |
 
 ### Client Num Context Override
 
@@ -251,7 +251,7 @@ Some clients allow overriding context length:
 
 ```json
 {
-  "model": "qwen3.5:latest",
+  "model": "<MODEL_NAME>",
   "options": {
     "num_ctx": 262144
   },

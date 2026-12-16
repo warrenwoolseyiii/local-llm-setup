@@ -193,7 +193,7 @@ Some Windows builds include a desktop slider for GPU memory allocation. Adjust b
 
 - **VRAM**: 16GB recommended minimum for 256K contexts
 - **RAM**: 32GB+ recommended
-- **Model**: qwen3.5:latest ~11GB VRAM usage (illustrative, not guaranteed)
+- **Model**: VRAM use depends on the model, quantization and context; check `ollama ps`
 
 Slider settings vary by Windows build and Ollama version. Consult the Ollama release notes for your specific version.
 
@@ -203,7 +203,7 @@ Some clients allow overriding context length in request options:
 
 ```json
 {
-  "model": "qwen3.5:latest",
+  "model": "<MODEL_NAME>",
   "options": {
     "num_ctx": 262144
   },
@@ -303,8 +303,8 @@ ollama list
 
 ```powershell
 # Load model into memory
-ollama pull qwen3.5:latest
-ollama run qwen3.5:latest "Hello"
+ollama pull <MODEL_NAME>
+ollama run <MODEL_NAME> "Hello"
 
 # Verify loaded models
 ollama ps
@@ -324,13 +324,13 @@ ollama ps UNTIL
 Create a dedicated Modelfile for 256K context models:
 
 ```dockerfile
-FROM qwen3.5:latest
+FROM <MODEL_NAME>
 PARAM num_ctx 262144
 PARAM flash_attn true
 PARAM kv_cache_type q8_0
 ```
 
-Save as `Modelfile.qwen3.5-256k` and use `ollama create qwen3.5-256k -f Modelfile.qwen3.5-256k`.
+Save as `Modelfile.model-256k` and use `ollama create model-256k -f Modelfile.model-256k`.
 
 ### Reboot Verification
 
@@ -403,9 +403,9 @@ For dedicated headless operation with 256K context support:
 
 - **Startup**: Use HKCU Run or Startup folder with `OllamaHeadlessServer.exe` running as the Ollama user before login. See [headless guide](windows-ollama-headless-256k.md) for details.
 
-- **Model tuning**: Configure per-model context limits in Modelfile aliases (e.g., `qwen3.5-256k`).
+- **Model tuning**: Configure per-model context limits in Modelfile aliases (e.g., `model-256k`).
 
-- **VRAM/RAM**: qwen3.5:latest ~11GB VRAM on 16GB VRAM/32GB RAM (illustrative). Adjust desktop slider or client `num_ctx` override as needed.
+- **VRAM/RAM**: depends on model and context (check `ollama ps`). Adjust desktop slider or client `num_ctx` override as needed.
 
 - **Reboot verification**: Check HKCU Run entries, verify server process, test API endpoint.
 

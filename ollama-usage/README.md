@@ -4,7 +4,7 @@ Guide for pulling models, selecting models by VRAM, and using Ollama after serve
 
 > **Prerequisite:** Complete the server setup in [`llm-server-setup/`](../llm-server-setup/llm-server-setup-README.md) first.
 >
-> **Shared host?** If the [Ollama Gateway](../ollama-gateway/README.md) is installed, remote clients use it on the Tailscale IP, and a busy model answers HTTP 423 `LOCAL_MODEL_BUSY`. Local `ollama run` on the host bypasses the gateway.
+> **Shared host?** If the [Ollama Gateway](../ollama-gateway/README.md) is installed, remote clients use it on the Tailscale IP (`http://<tailscale-ip>:11434`), and a busy model answers HTTP 423 `LOCAL_MODEL_BUSY`. Ollama itself then listens only on `127.0.0.1:11434`. Local `ollama run` and `localhost:11434` calls on the host bypass the gateway (see its [troubleshooting](../ollama-gateway/README.md#troubleshooting) for the loopback-listener workaround). Agents can check availability with the [MCP status tool](../ollama-gateway/mcp/README.md).
 
 ## Pulling Models
 
@@ -70,7 +70,8 @@ nvidia-smi
 # Test a model via CLI
 ollama run llama3.1:8b "Hello, what can you do?"
 
-# Test via API
+# Test via API (on the host this talks to Ollama directly; from a tailnet
+# client use http://<tailscale-ip>:11434, which is the gateway if installed)
 curl http://localhost:11434/v1/chat/completions \
   -H "Content-Type: application/json" \
   -d '{"model":"llama3.1:8b","messages":[{"role":"user","content":"Hello!"}]}'

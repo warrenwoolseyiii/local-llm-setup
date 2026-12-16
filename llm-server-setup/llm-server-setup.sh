@@ -246,24 +246,31 @@ phase_ollama() {
         log "Ollama installed."
     fi
 
-    # Configure Ollama to listen on all interfaces
+    # Configure Ollama to listen on loopback by default (the ollama-gateway
+    # fronts it on the Tailscale IP). The override file is overwritten (not
+    # appended), so re-running never produces duplicate lines.
     info "Configuring Ollama service..."
     local ollama_service="/etc/systemd/system/ollama.service.d"
     mkdir -p "$ollama_service"
     cat > "${ollama_service}/override.conf" <<EOF
 [Service]
-Environment="OLLAMA_HOST=${OLLAMA_HOST:-0.0.0.0}:${OLLAMA_PORT:-11434}"
+Environment="OLLAMA_HOST=${OLLAMA_HOST:-127.0.0.1}:${OLLAMA_PORT:-11434}"
+Environment="OLLAMA_NUM_PARALLEL=${OLLAMA_NUM_PARALLEL:-1}"
+Environment="OLLAMA_MAX_LOADED_MODELS=${OLLAMA_MAX_LOADED_MODELS:-1}"
 EOF
 
     systemctl daemon-reload
     systemctl restart ollama
     systemctl enable ollama
-    log "Ollama configured to listen on ${OLLAMA_HOST:-0.0.0.0}:${OLLAMA_PORT:-11434}"
+    log "Ollama configured to listen on ${OLLAMA_HOST:-127.0.0.1}:${OLLAMA_PORT:-11434}"
+    if [[ "${OLLAMA_HOST:-127.0.0.1}" == "0.0.0.0" ]]; then
+        warn "OLLAMA_HOST=0.0.0.0 exposes Ollama directly and bypasses the gateway."
+    fi
 
-    # Wait for Ollama to be ready
+    # Wait for Ollama to be ready (always check loopback; works for 127.0.0.1 and 0.0.0.0)
     info "Waiting for Ollama to start..."
     local retries=0
-    while ! curl -s "http://localhost:${OLLAMA_PORT:-11434}/api/tags" &>/dev/null; do
+    while ! curl -s "http://127.0.0.1:${OLLAMA_PORT:-11434}/api/tags" &>/dev/null; do
         sleep 2
         retries=$((retries + 1))
         if [[ $retries -ge 15 ]]; then
@@ -434,17 +441,17 @@ phase_security() {
             info "UFW: Allowed all traffic on Tailscale interface."
         fi
 
-        # Allow Ollama port on Tailscale only (if Tailscale is installed)
-        # Otherwise allow it on all interfaces
+        # Ollama itself listens on loopback; the ollama-gateway exposes it on
+        # the Tailscale IP, covered by the tailscale0 rule above. No LAN rule
+        # for the Ollama port is added.
         local ollama_port="${OLLAMA_PORT:-11434}"
         local webui_port="${OPEN_WEBUI_PORT:-3000}"
 
         if command -v tailscale &>/dev/null; then
-            info "UFW: Ollama ($ollama_port) and WebUI ($webui_port) accessible via Tailscale only."
+            info "UFW: Ollama gateway ($ollama_port) and WebUI ($webui_port) accessible via Tailscale only."
         else
-            ufw allow "$ollama_port"/tcp
             ufw allow "$webui_port"/tcp
-            warn "UFW: Ollama and WebUI ports open on all interfaces (no Tailscale)."
+            warn "UFW: WebUI port open on all interfaces (no Tailscale). Ollama port ($ollama_port) is not opened."
         fi
 
         ufw --force enable
@@ -513,7 +520,7 @@ print_summary() {
     # Ollama status
     if command -v ollama &>/dev/null; then
         echo -e "${BOLD}Ollama:${NC}"
-        echo "  API: http://localhost:${OLLAMA_PORT:-11434}"
+        echo "  API: http://127.0.0.1:${OLLAMA_PORT:-11434}"
         echo ""
     fi
 
@@ -550,6 +557,7 @@ print_summary() {
     echo ""
     echo -e "${BOLD}Next steps:${NC}"
     echo "  Pull models with: ollama pull <model>"
+    echo "  Install the gateway (Tailscale access to Ollama): ollama-gateway/service/install-linux.md"
     echo "  See ollama-usage/ for model selection guidance."
     echo ""
     echo -e "${BOLD}Log file:${NC} $LOG_FILE"

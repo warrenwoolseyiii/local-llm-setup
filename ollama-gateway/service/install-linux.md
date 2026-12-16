@@ -16,7 +16,7 @@ sudo systemctl daemon-reload && sudo systemctl restart ollama
 ss -tlnp | grep 11434     # must show 127.0.0.1:11434 only, not 0.0.0.0 / *
 ```
 
-(`llm-server-setup.sh` writes this same override file; re-running its `ollama` phase with the old `0.0.0.0` default would undo this. Set `OLLAMA_HOST="127.0.0.1"` in `llm-server.conf` first.)
+(`llm-server-setup.sh` writes this same override file and now defaults to `OLLAMA_HOST=127.0.0.1` with `OLLAMA_NUM_PARALLEL=1` and `OLLAMA_MAX_LOADED_MODELS=1`, so re-running its `ollama` phase keeps it intact unless `llm-server.conf` sets `OLLAMA_HOST="0.0.0.0"`.)
 
 ## 2. Install the gateway
 
