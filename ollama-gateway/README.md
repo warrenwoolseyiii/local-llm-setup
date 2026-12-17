@@ -210,6 +210,12 @@ Security notes: the allowlist is checked against the socket peer before any body
 - **Local `ollama run` bypasses the gateway**: direct use of `127.0.0.1:11434` is not tracked as BUSY. Set `server.also_bind_loopback: true` and use `OLLAMA_HOST=127.0.0.1:11435 ollama run <model>` (loopback is allowlisted by default).
 - **Restart the Windows scheduled task**: `Stop-ScheduledTask ollama-gateway; Start-ScheduledTask ollama-gateway`. Linux: `sudo systemctl restart ollama-gateway`.
 - **Clients show 423 oddly**: if a client mishandles 423, change `busy.reject_status` (note retryable codes can cause hidden retries).
+- **A `qwen-worker` task retries forever with `MODEL_NO_ASSISTANT_MESSAGES`** ("The language model did not provide any assistant messages"): this is not a gateway fault. The gateway returns 200 and its counters show no `upstream_errors`. The local model spends its whole output on reasoning and never produces a reply or tool call, and Zoo resends the identical request. It happens on large briefs (for example "write a 200-line file in one go"). The supervisor cannot see a running child task, and the gateway's `busy.inference_max_duration_s` watchdog does not stop it, because each attempt ends on its own. To recover, stop the worker task in Zoo and tell the supervisor it failed; it re-delegates the remaining work to `cloud-worker`. To prevent it:
+  - keep briefs small (the supervisor instructions cap one change at about 150 lines);
+  - keep reasoning effort on the Local profile at `low`;
+  - switch the Local profile's reasoning effort off if it still happens.
+  
+  To confirm the cause, open the stuck task's history in Zoo (or its `ui_messages.json` under Zoo's `globalStorage/.../tasks/<task-id>/`): repeated `MODEL_NO_ASSISTANT_MESSAGES` errors with large `tokensOut` per attempt and identical `tokensIn` mean this loop.
 
 ## Development
 
