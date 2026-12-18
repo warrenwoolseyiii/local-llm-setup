@@ -69,15 +69,18 @@ else:
 
 Run this in the target workspace directory. Do not execute here.
 
-## Orchestrator-Only Route Install
+## Orchestrator Route Install
 
-Copy `orchestrator-route/10-route-implementation-to-code-supervisor.md` to `<target>/.roo/rules-orchestrator/`. Note that `.roo` is gitignored in this repo; target repo may need its own tracking decision.
+The Orchestrator only routes implementation work to `code-supervisor` if it has the routing rule. Without it, Orchestrator delegates to built-in `code`. The rule text is in `orchestrator-route/10-route-implementation-to-code-supervisor.md`. Install it one of two ways:
 
-Rollback: delete that file. Orchestrator returns to default `code` routing. Modes stay available. To remove modes too, delete the three entries from `.roomodes`.
+- **Global (recommended; applies in every project):** paste the "Implementation routing" paragraph into the global Orchestrator's custom instructions (Zoo → Modes → Orchestrator → Custom Instructions), or add it to the `orchestrator` entry's `customInstructions` in Zoo's global `custom_modes.yaml` (`%APPDATA%\Code\User\globalStorage\<zoo extension id>\settings\`). Back the file up first and reload the VS Code window afterwards.
+- **One project only:** copy the file to `<project>/.roo/rules-orchestrator/`. It then applies only in that project, so Orchestrator in any other project still delegates to `code`. `.roo` is gitignored in this repo.
 
-## Global Alternative
+Rollback: remove the paragraph (global) or delete the rule file (project). Orchestrator returns to default `code` routing. Modes stay available. To remove modes too, delete the three entries from `.roomodes` or the global custom modes.
 
-Global mode routing can be configured elsewhere; this export is workspace-local. Compatibility not claimed for global installs.
+## Global Install of the Modes
+
+The three modes can also be added to Zoo's global custom modes so they are selectable in every project. The routing rule is separate: install it globally as above for routing to work everywhere.
 
 ## Profile Binding
 

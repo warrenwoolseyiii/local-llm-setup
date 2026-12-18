@@ -53,7 +53,7 @@ graph TD
     S -->|final integration check| O
 ```
 
-- **Orchestrator** routes normal implementation work to `code-supervisor` via a project-local rule. Explicit mode choices, Architect, Ask, Debug and built-in Code are not affected.
+- **Orchestrator** routes normal implementation work to `code-supervisor` via a routing rule in the global Orchestrator's custom instructions (so it applies in every project). Explicit mode choices, Architect, Ask, Debug and built-in Code are not affected.
 - **Code Supervisor** keeps the plan and a short decision log. It delegates sequentially, one independently testable change per brief (dependencies, paths, scope, acceptance checks), then runs a final integration check.
 - **Qwen Worker** implements and tests one change, does not delegate, bounds searches and logs, and returns a short summary. It checkpoints early if scope or context grows.
 - **Cloud Worker** has the same contract as Qwen Worker but runs on the Simple (cloud Haiku) profile.
@@ -68,15 +68,15 @@ Register `ollama-gateway-status` in the global Zoo `mcp_settings.json` (recommen
 
 ## Mode Definitions and Portability
 
-- Project modes: `.roomodes` plus the Orchestrator rule in `.roo/rules-orchestrator/` (both git-ignored here, so local to each checkout). Reload the VS Code window after changes.
+- Global (recommended): add the three mode entries to Zoo Code's global custom modes, and paste the routing paragraph from [`zoo-modes-export/orchestrator-route/10-route-implementation-to-code-supervisor.md`](zoo-modes-export/orchestrator-route/10-route-implementation-to-code-supervisor.md) into the global Orchestrator's custom instructions. Without the routing paragraph the modes are selectable but Orchestrator keeps delegating implementation to built-in `code`.
+- Project-only alternative: `.roomodes` plus the rule file in `<project>/.roo/rules-orchestrator/` (both git-ignored here, so local to each checkout). It applies only in that project. Reload the VS Code window after changes.
 - Portable copies, merge steps, smoke test and validation: [`zoo-modes-export/README.md`](zoo-modes-export/README.md).
-- Global availability: add the three mode entries to Zoo Code's global custom modes. This makes them selectable everywhere but does not enable routing; keep the routing rule project-local.
 
 `.roomodes` and `.roo/` are names the extension still reads, so they keep their legacy spelling.
 
 ## Rollback
 
-Delete `.roo/rules-orchestrator/10-route-implementation-to-code-supervisor.md`. Orchestrator then delegates to built-in Code again. The two modes can stay.
+Remove the "Implementation routing" paragraph from the global Orchestrator's custom instructions (and delete any project rule file `.roo/rules-orchestrator/10-route-implementation-to-code-supervisor.md`). Orchestrator then delegates to built-in Code again. The three modes can stay.
 
 ## Notes
 
