@@ -1,0 +1,34 @@
+# systemd unit for ollama-gateway (Linux). See install-linux.md.
+# Install: sudo cp ollama-gateway.service /etc/systemd/system/
+[Unit]
+Description=Ollama Gateway (fail-fast single-GPU proxy)
+Documentation=file:///opt/ollama-gateway/README.md
+After=network-online.target tailscaled.service ollama.service
+Wants=network-online.target tailscaled.service ollama.service
+# Unlimited start attempts; the gateway itself retries the Tailscale bind for server.bind_retry_s.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=ollama-gateway
+Group=ollama-gateway
+ExecStart=/opt/ollama-gateway/.venv/bin/ollama-gateway --config /etc/ollama-gateway/gateway.yaml
+Restart=on-failure
+RestartSec=5
+# Exit code 3 = bind error (e.g. Ollama still on 0.0.0.0:11434). A slow restart loop is
+# harmless and recovers once Ollama is rebound.
+TimeoutStopSec=15
+
+# Hardening (the gateway only needs outbound HTTP to 127.0.0.1 and a listening socket)
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+# If logging.file points under /var/log/ollama-gateway, uncomment:
+# LogsDirectory=ollama-gateway
+
+[Install]
+WantedBy=multi-user.target

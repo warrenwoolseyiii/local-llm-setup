@@ -1,17 +1,35 @@
-*.log
+**.log
+
 **/plans/
-**/.codegraph/
-**/.agents/
+
+**/.clinerules
+**/.continuerules
+**/.cursorrules
+**/.windsurfrules
+**/AGENTS.md
+**/CLAUDE.md
 **/skills-lock.json
-**/__pycache__/
+.github\copilot-instructions.md
+**/.codegraph
+**/.agents
+**/.continue
+**/.roo
+**/.zoo
+**/.roomodes
+
+# Python
+__pycache__/
 *.pyc
-.local-llm-rules.json
-# Track only the portable Zoo project rules, not local settings or secrets.
-/.roo/*
-!/.roo/rules/
-!/.roo/rules-orchestrator/
-/.roo/rules/*
-!/.roo/rules/10-engineering.md
-/.roo/rules-orchestrator/*
-!/.roo/rules-orchestrator/10-route-implementation-to-code-supervisor.md
-**/.zoo/
+
+# Local config / credentials / real addresses
+**/gateway.yaml
+.env
+.env.*
+*.pem
+*.key
+secrets*
+
+# Local test artifacts
+routing-test/
+
+**.DS_Store

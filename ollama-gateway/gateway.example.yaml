@@ -1,0 +1,51 @@
+server:
+  host: tailscale            # "tailscale" | IP | "0.0.0.0"
+  port: 11434
+  also_bind_loopback: false  # also serve on 127.0.0.1:<loopback_port>
+  loopback_port: 11435
+  bind_retry_s: 120
+
+upstream:
+  base_url: http://127.0.0.1:11434
+  connect_timeout_s: 5
+  read_timeout_s: 600        # covers cold model load before first byte
+  write_timeout_s: 30
+  forward_auth: false
+
+security:
+  allowlist:                 # IPs or CIDRs; IPv4 & IPv6
+    - 127.0.0.1/32
+    - ::1/128
+    # - 100.64.0.0/10        # entire tailnet (CGNAT range)
+    # - fd7a:115c:a1e0::/48  # tailnet IPv6
+    # - 100.101.102.103      # single peer
+  admin_allowlist: []        # IPs allowed to pull/push/create/delete/copy
+  trusted_proxies: []        # peers whose X-Forwarded-For is honored
+  api_keys: []               # optional bearer tokens; empty = disabled
+  unknown_routes: proxy      # proxy | deny
+
+busy:                        # policy is always reject-immediately; there is no queue
+  reject_status: 423         # 423 (default) | 409 | 503 ; WARN if retryable (409/429/5xx)
+  send_should_retry_false: true   # x-should-retry: false header
+  sticky_hold_s: 30          # reserve slot for last successful client IP; 0 = off
+  inference_max_duration_s: 1800
+
+models:
+  swap_policy: allow         # allow | deny | allowlist_only
+  allowed: []                # used when swap_policy=allowlist_only
+
+status:
+  poll_interval_s: 5         # background /api/ps poll
+  poll_timeout_s: 1          # hard upstream timeout for the poll
+  stale_after_s: 15          # older cache => UNKNOWN (status never polls on demand)
+  cold_is_available: true    # false => COLD reported as available:false
+  available_states: [IDLE, COLD]  # derived; COLD removed when cold_is_available=false
+
+clients:                     # optional friendly names for status/logs
+  100.101.102.103: laptop-a
+
+logging:
+  level: INFO
+  format: text               # text | json
+  file: null                 # e.g. ./logs/gateway.log (rotating)
+  access_log: true
