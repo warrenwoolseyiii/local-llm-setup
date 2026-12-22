@@ -10,6 +10,8 @@ Use the [Continue](https://continue.dev/) VSCode extension as a token-free, Chat
 - [Tailscale](https://tailscale.com/) connected to the same tailnet as the LLM server
 - LLM server running Ollama (see [`llm-server-setup/`](../llm-server-setup/llm-server-setup-README.md))
 
+> **Host runs the [Ollama Gateway](../ollama-gateway/README.md)?** Keep the same `apiBase` (`http://<TAILSCALE_IP>:11434` is then the gateway). Your tailnet IP must be in the gateway `security.allowlist` (otherwise HTTP 403). While the model is busy with another client you get an immediate HTTP 423 `LOCAL_MODEL_BUSY` instead of a wait; just retry later.
+
 ## 1. Install the Extension
 
 1. Open VSCode
@@ -104,7 +106,7 @@ If it fails, verify:
 curl http://<YOUR_TAILSCALE_IP>:11434/api/tags
 ```
 
-If that times out, check that Tailscale is connected and the Ollama service is running on the server.
+If that times out, check that Tailscale is connected and the Ollama service is running on the server. A 403 means the gateway allowlist does not include your IP (see the [gateway troubleshooting](../ollama-gateway/README.md#troubleshooting)).
 
 ## 5. Switching Models
 

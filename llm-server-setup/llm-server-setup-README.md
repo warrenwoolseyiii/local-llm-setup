@@ -46,7 +46,9 @@ Edit `llm-server.conf` before running. Key settings:
 | Setting | Default | Description |
 |---------|---------|-------------|
 | `HOSTNAME` | `llm-server` | Machine hostname (used by Tailscale MagicDNS) |
-| `OLLAMA_HOST` | `0.0.0.0` | Interface Ollama listens on |
+| `OLLAMA_HOST` | `127.0.0.1` | Interface Ollama listens on. Loopback so the [gateway](../ollama-gateway/README.md) can front it. `0.0.0.0` exposes Ollama directly, bypassing the gateway allowlist and busy handling |
+| `OLLAMA_NUM_PARALLEL` | `1` | Written to the Ollama systemd override; required by the gateway |
+| `OLLAMA_MAX_LOADED_MODELS` | `1` | Written to the Ollama systemd override; required by the gateway |
 | `INSTALL_OPEN_WEBUI` | `yes` | Deploy Open WebUI (ChatGPT-like web interface) |
 | `INSTALL_TAILSCALE` | `yes` | Install Tailscale VPN for remote access |
 | `NVIDIA_DRIVER` | `auto` | `auto` or a specific version like `560` |
@@ -103,6 +105,36 @@ The script runs in 7 phases, executed in order:
 
 Each phase is **idempotent** — it checks if it has already been completed and skips if so. Progress is tracked in `/var/tmp/llm-server-setup-progress`.
 
+## Gateway
+
+The `ollama` phase writes `/etc/systemd/system/ollama.service.d/override.conf`
+(overwritten each run, no duplicate lines):
+
+```ini
+[Service]
+Environment="OLLAMA_HOST=127.0.0.1:11434"
+Environment="OLLAMA_NUM_PARALLEL=1"
+Environment="OLLAMA_MAX_LOADED_MODELS=1"
+```
+
+The script does **not** install the [Ollama Gateway](../ollama-gateway/README.md)
+(IP allowlist, fail-fast 423 when busy); follow the
+[Linux service guide](../ollama-gateway/service/install-linux.md).
+
+- **Firewall:** the script no longer opens the Ollama port. `ufw allow in on tailscale0`
+  already covers the gateway on the Tailscale IP. Without Tailscale only the WebUI port is opened.
+- Open WebUI (`--network=host`) talks to `127.0.0.1:11434`, so it bypasses the gateway (not tracked as BUSY).
+- To re-apply an already-completed `ollama` phase after editing the conf, remove the
+  `ollama` line from `/var/tmp/llm-server-setup-progress` and run `--phase ollama`.
+
+### Linux test checklist
+
+1. `sudo ./llm-server-setup.sh --phase ollama` (or `--all`).
+2. `systemctl cat ollama` shows the override above.
+3. `ss -ltnp | grep 11434` shows `127.0.0.1:11434` only.
+4. Install the gateway per [`install-linux.md`](../ollama-gateway/service/install-linux.md).
+5. `curl http://<tailscale-ip>:11434/gateway/status` from an allowlisted client.
+
 ## After Setup
 
 ### Verify everything works
@@ -144,6 +176,7 @@ tailscale status
 - Restart Ollama: `sudo systemctl restart ollama`
 
 **Can't connect remotely:**
+- With the gateway installed, a 403 means your IP is not in its `security.allowlist`; see the [gateway troubleshooting](../ollama-gateway/README.md#troubleshooting)
 - Verify Tailscale is connected: `tailscale status`
 - Check UFW isn't blocking: `sudo ufw status`
 - Verify Ollama is listening: `ss -tlnp | grep 11434`
@@ -159,8 +192,9 @@ For Windows machines, see [Windows Ollama sharing guide](windows-ollama-setup.md
 
 - **Boot/admin procedure**: HKCU Run registry entry or Startup folder for `OllamaHeadlessServer.exe` running as Ollama user before login
 - **Environment variables**: `setx OLLAMA_CONTEXT_LENGTH "262144"`, `FLASH_ATTENTION=1`, `KV_CACHE_TYPE=q8_0`, optional `KEEP_ALIVE 30m`
-- **Model tuning**: Per-model context limits in Modelfile aliases (e.g., `qwen3.5-256k`)
-- **VRAM/RAM**: qwen3.5:latest ~11GB VRAM on 16GB VRAM/32GB RAM (illustrative)
+- **Model tuning**: Per-model context limits in Modelfile aliases (e.g., `model-256k`)
+- **VRAM/RAM**: depends on model and context (check `ollama ps`)
+- **Remote access**: Ollama stays on `127.0.0.1:11434`; the [gateway](../ollama-gateway/README.md) serves the tailnet
 - **Desktop slider**: Version-dependent GPU memory allocation slider
 - **Client overrides**: `num_ctx` parameter in client requests
 - **Startup conflict**: Check HKCU Run and Startup folder; disable only identified GUI entries reversibly

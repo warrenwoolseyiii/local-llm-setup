@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "ollama-gateway-status": {
+      "command": "C:/Users/<you>/Repos/local-llm-setup/ollama-gateway/mcp/.venv/Scripts/ollama-gateway-mcp.exe",
+      "args": [],
+      "env": {
+        "OLLAMA_GW_STATUS_URL": "http://<ts-ip>:11434/gateway/status",
+        "OLLAMA_GW_STATUS_TIMEOUT_S": "2"
+      },
+      "alwaysAllow": ["local_model_status"],
+      "disabled": false
+    }
+  }
+}

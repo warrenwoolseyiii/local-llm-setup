@@ -16,3 +16,20 @@
 **/.roo
 **/.zoo
 **/.roomodes
+
+# Python
+__pycache__/
+*.pyc
+
+# Local config / credentials / real addresses
+**/gateway.yaml
+.env
+.env.*
+*.pem
+*.key
+secrets*
+
+# Local test artifacts
+routing-test/
+
+**.DS_Store
