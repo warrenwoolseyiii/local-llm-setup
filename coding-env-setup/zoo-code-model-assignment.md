@@ -4,7 +4,7 @@ Model-profile assignments per Zoo Code mode, balancing quality, context limits a
 
 ## Exported Settings
 
-The current Zoo Code export is [`zoo-code-settings.json`](zoo-code-settings.json). Import via Zoo Code settings → "Import Settings". The `ollamaBaseUrl` of the Local profile is blank in the repo copy; after importing, set it to the gateway address (`http://<gateway-tailscale-ip>:11434`, never the raw Ollama address).
+The current Zoo Code export is [`zoo-code-settings.json`](zoo-code-settings.json). Import via Zoo Code settings → "Import Settings". The `ollamaBaseUrl` of the Local profile is `http://100.119.161.123:11434` (gateway, never the raw Ollama address); verify it after importing.
 
 The old pre-rename `roo-code-settings.json` export no longer exists in this repo; use only `zoo-code-settings.json`.
 

@@ -36,7 +36,47 @@ The machine running the MCP server (the Zoo host) must have its tailnet IP in th
 
 ## Registration
 
-Copy the `ollama-gateway-status` entry from [`mcp.example.json`](mcp.example.json) into `mcpServers` in Zoo's global `mcp_settings.json` (recommended) or a project-local `.roo/mcp.json`. Replace `<you>` and `<ts-ip>`, and use the full venv path. Keep `"alwaysAllow": ["local_model_status"]` so the supervisor is not prompted on every call. The `_comment` and `_alternative` keys in the example are documentation only; do not copy them. `_alternative` shows the `python.exe -m ollama_gateway_mcp` form and the optional `OLLAMA_GW_API_KEY`.
+Copy the `ollama-gateway-status` entry into `mcpServers` in Zoo's global `mcp_settings.json` (recommended) or a project-local `.roo/mcp.json`. Same shape for both. Replace `<you>`, `<ts-ip>` and the path, and use the full venv path. Keep `"alwaysAllow": ["local_model_status"]` so the supervisor is not prompted on every call. The Windows entry is also in [`mcp.example.json`](mcp.example.json).
+
+Windows:
+
+```json
+{
+  "mcpServers": {
+    "ollama-gateway-status": {
+      "command": "C:/Users/<you>/Repos/local-llm-setup/ollama-gateway/mcp/.venv/Scripts/ollama-gateway-mcp.exe",
+      "args": [],
+      "env": {
+        "OLLAMA_GW_STATUS_URL": "http://<ts-ip>:11434/gateway/status",
+        "OLLAMA_GW_STATUS_TIMEOUT_S": "2"
+      },
+      "alwaysAllow": ["local_model_status"],
+      "disabled": false
+    }
+  }
+}
+```
+
+macOS/Linux:
+
+```json
+{
+  "mcpServers": {
+    "ollama-gateway-status": {
+      "command": "<repo>/ollama-gateway/mcp/.venv/bin/ollama-gateway-mcp",
+      "args": [],
+      "env": {
+        "OLLAMA_GW_STATUS_URL": "http://<ts-ip>:11434/gateway/status",
+        "OLLAMA_GW_STATUS_TIMEOUT_S": "2"
+      },
+      "alwaysAllow": ["local_model_status"],
+      "disabled": false
+    }
+  }
+}
+```
+
+Alternative (no entry point): `command` = `.venv\Scripts\python.exe` (Linux/macOS: `.venv/bin/python`), `args` = `["-m", "ollama_gateway_mcp"]`. If the gateway sets `security.api_keys`, add `"OLLAMA_GW_API_KEY": "<key>"` to `env`.
 
 ## Usage
 

@@ -31,3 +31,5 @@ secrets*
 
 # Local test artifacts
 routing-test/
+
+**.DS_Store

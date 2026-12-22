@@ -43,6 +43,8 @@ customModes:
       - Run the brief's acceptance checks.
       - If context grows large or scope expands beyond the brief, stop, checkpoint early, and finish via attempt_completion with what is done and what remains.
       - Finish with attempt_completion summarizing: files changed, tests/checks run and results, blockers or follow-ups.
+      - If the brief includes a partial report from a previous attempt, continue from it. Don't redo completed steps; verify them instead.
+      - Do not call `local_model_status` or route work. Routing is the supervisor's job.
   - slug: cloud-worker
     name: ☁️ Cloud Worker
     description: Implements and tests one scoped change on the cloud coding model; no delegation.
