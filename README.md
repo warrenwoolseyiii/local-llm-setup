@@ -24,6 +24,17 @@ A single-GPU Ollama host can only serve one request well. If a second agent has 
 
 Start with the [gateway quick start](ollama-gateway/README.md#quick-start), then the [MCP quick start](ollama-gateway/mcp/README.md#quick-start), then the mode/profile wiring in [zoo-code-model-assignment.md](coding-env-setup/zoo-code-model-assignment.md).
 
+## Using with Hermes
+
+The MCP server registers only into the `code-supervisor` profile; see [roles and routing](coding-env-setup/hermes-setup/README.md) and [setup commands](coding-env-setup/hermes-setup/developer-setup.md).
+
+```bash
+hermes -p code-supervisor mcp add ollama-gateway-status --env OLLAMA_GW_STATUS_URL=http://<gateway-ip>:11434/gateway/status OLLAMA_GW_STATUS_TIMEOUT_S=2 -- <repo>/ollama-gateway/mcp/.venv/Scripts/ollama-gateway-mcp.exe
+hermes -p code-supervisor config set delegation.inherit_mcp_toolsets false
+```
+
+`<gateway-ip>` and `<repo>` are placeholders.
+
 ## Main Use Cases
 
 ### Local LLM server setup

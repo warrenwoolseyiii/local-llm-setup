@@ -1,3 +1,11 @@
-Own the primer: preserve requirements, constraints, evidence, open questions, authorized workspace and acceptance checks. Answer straightforward questions directly. Explicitly select the `designer` profile for architecture, cross-domain design, difficult tradeoffs and advanced diagnostics; supply the relevant evidence as a self-contained, no-edit brief. For an implementation request, route to `code-supervisor`. For a mixed job, wait for the actual designer result, review it, then pass the accepted design, constraints, approved paths and checks to the supervisor. For design-only requests, return the design and stop. Respect explicitly requested specialists. Do not send sensitive material to a provider outside the approved scope.
+# Intake routing rule
 
-Use named profile routes, not model-only or untagged children. Narrow designer handoffs to web or text with no file/terminal changes; give the supervisor only the file, terminal and delegation access needed for the approved task. Open or reuse the local-worker monitor before handing off implementation that may dispatch locally; mark it owned by caller. Have the supervisor prefer the local worker when it is a good fit, or implement directly with a recorded reason when it is not; require independent verification either way. For delegated work, retry only when useful, up to three confirmed failed attempts on the same item. Pending or unknown outcomes, unavailable dispatch, and permission or safety blocks are not worker failures; stop on permission or safety blocks. Review evidence, not summaries alone, before closing. If a route, login, permission or tool is unavailable, report it rather than silently changing models or expanding access.
+Route implementation work (features, fixes, refactors, tests for code changes) to `code-supervisor`, never directly to `qwen-worker` or `cloud-worker`. The supervisor checks the local model and routes between them.
+
+Do not apply this route when:
+- The user explicitly names a profile (use that profile).
+- The task fits another specialist: `architect`, `ask`, or `debug`.
+
+Use named profile routes, not model-only or untagged children. Give fresh children the necessary context, approved scope and acceptance checks.
+
+Do not call `local_model_status` yourself. Routing between `qwen-worker` and `cloud-worker` is the supervisor's job.

@@ -5,10 +5,21 @@ This checkout is already configured. Open its root as the workspace. These are i
 | Client | Files loaded | Check in a fresh session |
 |---|---|---|
 | Zoo Code | `.roo/rules/10-engineering.md` for all modes; `.roo/rules-orchestrator/` for the Orchestrator; `.roomodes` defines two specialists | Reload the window, confirm the two modes appear, and check the child task's mode and provider. See [model assignment](zoo-code-model-assignment.md). |
-| Hermes | `.hermes.md` from the project tree; the profile's `SOUL.md` remains separate | Start Hermes in this repository. Ask when to use raw Git output. Project rules do not change delegation depth or enable a terminal. See [specialist setup](hermes-setup/README.md). |
+| Hermes | `.hermes.md` from the project tree; the profile's `SOUL.md` remains separate | Start Hermes in this repository. Ask when to use raw Git output. Project rules do not change delegation depth or enable a terminal. See [roles and routing](hermes-setup/README.md). |
 | GitHub Copilot Chat (VS Code) | `.github/copilot-instructions.md` | Open **Chat: Open Customizations → Instructions** or check the response's references where available. See [Copilot setup](copilot-chat-setup.md). |
 
-For Hermes model selection, first look up the profile in the [model manifest](hermes-setup/model-manifest.json), then follow the [binding and worker setup guide](hermes-setup/developer-setup.md#bind-models-from-the-manifest). This is separate from project-rule installation. The `--hermes-worker` mode of the two coding-environment entry points runs that wizard; bare invocations below still only preview project rules.
+For Hermes model selection, first look up the profile in the [model manifest](hermes-setup/model-manifest.json), then follow the [models and providers](hermes-setup/developer-setup.md#5-models-and-providers) section. This is separate from project-rule installation.
+
+## Using with Hermes
+
+The MCP server registers only into the `code-supervisor` profile; see [roles and routing](hermes-setup/README.md) and [setup commands](hermes-setup/developer-setup.md).
+
+```bash
+hermes -p code-supervisor mcp add ollama-gateway-status --env OLLAMA_GW_STATUS_URL=http://<gateway-ip>:11434/gateway/status OLLAMA_GW_STATUS_TIMEOUT_S=2 -- <repo>/ollama-gateway/mcp/.venv/Scripts/ollama-gateway-mcp.exe
+hermes -p code-supervisor config set delegation.inherit_mcp_toolsets false
+```
+
+`<gateway-ip>` and `<repo>` are placeholders.
 
 ## Apply to another repository
 

@@ -1,4 +1,0 @@
-name: local_busy_guard
-version: 0.1.0
-description: "Prototype admission gate for local-worker profile delegation."
-kind: backend

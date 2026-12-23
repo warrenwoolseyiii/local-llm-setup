@@ -1,6 +1,8 @@
 {
   "profiles": [
-    {"name": "designer", "description": "Powerful design and advanced diagnostics: architecture, alternatives, testable design decisions. Returns a brief, not implementation."},
-    {"name": "code-supervisor", "description": "Implementation and independent command verification. Uses the local worker when it is a good fit; otherwise may implement directly with a recorded reason."}
+    {"name": "code-supervisor", "description": "The code-supervisor plans implementation work (features, fixes, refactors, tests for code changes) into small sequential briefs and delegates to qwen-worker or cloud-worker."},
+    {"name": "architect", "description": "Planning and design. Returns a design brief with interfaces, constraints, and acceptance criteria."},
+    {"name": "ask", "description": "Read-heavy explanations and documentation. No file edits."},
+    {"name": "debug", "description": "Diagnosis and troubleshooting. Identifies root causes with evidence."}
   ]
 }

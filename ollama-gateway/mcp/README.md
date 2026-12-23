@@ -78,6 +78,21 @@ macOS/Linux:
 
 Alternative (no entry point): `command` = `.venv\Scripts\python.exe` (Linux/macOS: `.venv/bin/python`), `args` = `["-m", "ollama_gateway_mcp"]`. If the gateway sets `security.api_keys`, add `"OLLAMA_GW_API_KEY": "<key>"` to `env`.
 
+## Using with Hermes
+
+Register the MCP server in `default` and `code-supervisor`, never in the workers. A delegated child gets MCP tools only from its parent, so `default` passes the tool down (`inherit_mcp_toolsets true`) and `code-supervisor` stops it (`false`). `default` must not call it. See [roles and routing](../../coding-env-setup/hermes-setup/README.md) and [setup commands](../../coding-env-setup/hermes-setup/developer-setup.md).
+
+```bash
+hermes -p default mcp add ollama-gateway-status --env OLLAMA_GW_STATUS_URL=http://<gateway-ip>:11434/gateway/status OLLAMA_GW_STATUS_TIMEOUT_S=2 -- <repo>/ollama-gateway/mcp/.venv/Scripts/ollama-gateway-mcp.exe
+hermes -p code-supervisor mcp add ollama-gateway-status --env OLLAMA_GW_STATUS_URL=http://<gateway-ip>:11434/gateway/status OLLAMA_GW_STATUS_TIMEOUT_S=2 -- <repo>/ollama-gateway/mcp/.venv/Scripts/ollama-gateway-mcp.exe
+hermes -p default config set delegation.inherit_mcp_toolsets true
+hermes -p code-supervisor config set delegation.inherit_mcp_toolsets false
+```
+
+`<gateway-ip>` and `<repo>` are placeholders. On Linux or macOS the executable path is `.venv/bin/ollama-gateway-mcp`.
+
+Hermes treats a server with no `trust` key as fully trusted, so no `alwaysAllow` is needed. Hermes MCP tools are deferred, which costs one extra `tool_describe` round trip. The 423 `LOCAL_MODEL_*` behaviour is unverified until live validation.
+
 ## Usage
 
 `local_model_status(cold_is_available: bool | None = None) -> dict`. `None` sends no query parameter (gateway default); `true` -> `?cold=available`; `false` -> `?cold=unavailable`.

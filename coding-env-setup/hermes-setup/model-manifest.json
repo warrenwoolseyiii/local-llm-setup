@@ -1,39 +1,62 @@
 {
   "version": 1,
   "bindings": {
-    "main": {
-      "service": "GitHub Copilot",
-      "provider": "github-copilot",
-      "model": "gpt-6.1-terra",
-      "api_mode": "codex_responses"
-    },
-    "design": {
+    "thinking": {
       "service": "GitHub Copilot",
       "provider": "copilot",
-      "model": "gpt-6.2-astra",
-      "api_mode": "codex_responses"
+      "model": "claude-opus-5.5",
+      "api_mode": "chat_completions"
     },
-    "review": {
+    "coding": {
       "service": "GitHub Copilot",
-      "provider": "github-copilot",
-      "model": "gpt-6.2-sol",
-      "api_mode": "codex_responses"
+      "provider": "copilot",
+      "model": "claude-sonnet-5.5",
+      "api_mode": "chat_completions"
+    },
+    "simple": {
+      "service": "GitHub Copilot",
+      "provider": "copilot",
+      "model": "claude-haiku-5.5",
+      "api_mode": "chat_completions"
     },
     "local": {
-      "service": "Ollama",
+      "service": "Ollama gateway",
       "provider": "custom",
-      "model": "qwen3.5:latest",
+      "model": "qwen3.8-27B:163k",
       "api_mode": "chat_completions"
     }
   },
   "profiles": {
-    "default": "main",
-    "designer": "design",
-    "systems-architect": "design",
-    "mechanical-fea": "design",
-    "pcb-specialist": "design",
-    "project-ops": "design",
-    "code-supervisor": "review",
-    "local-coding-worker": "local"
+    "default": "thinking",
+    "architect": "thinking",
+    "ask": "simple",
+    "debug": "coding",
+    "code-supervisor": "coding",
+    "qwen-worker": "local",
+    "cloud-worker": "simple"
+  },
+  "mcp": {
+    "server": "ollama-gateway-status",
+    "tool": "local_model_status",
+    "profiles": {
+      "default": {"declares_mcp": true, "inherit_mcp_toolsets": true},
+      "code-supervisor": {"declares_mcp": true, "inherit_mcp_toolsets": false}
+    }
+  },
+  "profile_settings": {
+    "default": {
+      "delegation.inherit_mcp_toolsets": true
+    },
+    "code-supervisor": {
+      "delegation.inherit_mcp_toolsets": false
+    },
+    "qwen-worker": {
+      "agent.api_max_retries": 1,
+      "agent.auto_recovery_cycles": 0
+    },
+    "cloud-worker": {
+      "agent.api_max_retries": 1,
+      "agent.auto_recovery_cycles": 0
+    }
   }
 }

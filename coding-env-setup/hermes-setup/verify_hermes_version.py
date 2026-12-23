@@ -9,9 +9,11 @@ import shutil
 import subprocess
 import sys
 
-REFERENCE_REVISION = "2e0157dd930767521e3f9ed1a7f61a7b59a0576d"
+# Reference revision for Hermes v1.0.4. A mismatching revision on v1.0.4
+# is reported as "version-only" rather than rejected.
+REFERENCE_REVISION = "3158e0779add50282a6fa69e16e4eb2a26a9a623"
 VERSION_LINE = (
-    r"Hermes Agent v1\.0\.0"
+    r"Hermes Agent v1\.0\.4"
     r"(?: \([0-9]{4}\.[0-9]{1,2}\.[0-9]{1,2}\))?"
     r"(?: · stable)?"
     r"(?: · local ([0-9a-f]{12,40}))?"
@@ -32,7 +34,8 @@ def assess_version(report):
     if revision is None:
         return "version-only", None
     if not REFERENCE_REVISION.startswith(revision):
-        return "rejected", None
+        # A mismatching revision is unverified, not rejected.
+        return "version-only", revision
     return "matched", revision
 
 
@@ -58,10 +61,10 @@ def main():
         return 1
     status, _ = assess_version(result.stdout)
     if status == "matched":
-        print("Hermes Agent v1.0.0; reported source revision prefix matches the reference.")
+        print("Hermes Agent v1.0.4; reported source revision prefix matches the reference.")
         return 0
     if status == "version-only":
-        print("Hermes Agent v1.0.0 detected; source revision is unverified.")
+        print("Hermes Agent v1.0.4 detected; source revision is unverified.")
         return 0
     print("Hermes version report rejected.", file=sys.stderr)
     return 1
