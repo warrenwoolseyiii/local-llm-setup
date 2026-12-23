@@ -2,7 +2,7 @@
 # Install: sudo cp ollama-gateway.service /etc/systemd/system/
 [Unit]
 Description=Ollama Gateway (fail-fast single-GPU proxy)
-Documentation=file:///opt/ollama-gateway/README.md
+Documentation=https://github.com/warrenwoolseyiii/local-llm-setup
 After=network-online.target tailscaled.service ollama.service
 Wants=network-online.target tailscaled.service ollama.service
 # Unlimited start attempts; the gateway itself retries the Tailscale bind for server.bind_retry_s.

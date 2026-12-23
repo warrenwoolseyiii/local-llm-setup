@@ -15,6 +15,18 @@ The goal is simple: keep your AI workflow fast, private where possible, and chea
 - [ollama-gateway/mcp/](ollama-gateway/mcp/README.md) - MCP plugin exposing the gateway status as the `local_model_status` tool, so a supervisor agent can pick local or cloud.
 - [coding-env-setup/](coding-env-setup/) - Local coding-environment scripts, RTK setup, Caveman setup, shared AI rules, and Zoo Code model/mode setup.
 
+## Where do I start?
+
+| If you are... | Start here | Then |
+|---|---|---|
+| Setting up a Linux LLM host | [llm-server-setup/llm-server-setup-README.md](llm-server-setup/llm-server-setup-README.md) | [ollama-usage/README.md](ollama-usage/README.md) |
+| Setting up a Windows LLM host | [llm-server-setup/windows-ollama-setup.md](llm-server-setup/windows-ollama-setup.md) | [ollama-usage/README.md](ollama-usage/README.md) |
+| Operating the gateway | [ollama-gateway/README.md](ollama-gateway/README.md) | [Linux service](ollama-gateway/service/install-linux.md) / [Windows service](ollama-gateway/service/install-windows.md) |
+| A Zoo Code user | [coding-env-setup/zoo-code-model-assignment.md](coding-env-setup/zoo-code-model-assignment.md) | [zoo-modes-export/README.md](coding-env-setup/zoo-modes-export/README.md) |
+| A Hermes user | [coding-env-setup/hermes-setup/developer-setup.md](coding-env-setup/hermes-setup/developer-setup.md) | [hermes-setup/README.md](coding-env-setup/hermes-setup/README.md) |
+| Choosing or testing models | [ollama-usage/README.md](ollama-usage/README.md) | - |
+| Contributing or running tests | [Contributing and tests](#contributing-and-tests) | - |
+
 ## Ollama Gateway and MCP plugin
 
 A single-GPU Ollama host can only serve one request well. If a second agent has to wait, it stalls silently. The two pieces here turn that into a fast routing decision:
@@ -26,14 +38,16 @@ Start with the [gateway quick start](ollama-gateway/README.md#quick-start), then
 
 ## Using with Hermes
 
-The MCP server registers only into the `code-supervisor` profile; see [roles and routing](coding-env-setup/hermes-setup/README.md) and [setup commands](coding-env-setup/hermes-setup/developer-setup.md).
+The MCP server is registered in two Hermes profiles, `default` and `code-supervisor`, and never in the workers. `default` passes the tool down to delegated children (`inherit_mcp_toolsets true`); `code-supervisor` stops it (`false`). See [roles and routing](coding-env-setup/hermes-setup/README.md) and [setup commands](coding-env-setup/hermes-setup/developer-setup.md), and the [MCP plugin notes](ollama-gateway/mcp/README.md#using-with-hermes).
 
 ```bash
+hermes -p default mcp add ollama-gateway-status --env OLLAMA_GW_STATUS_URL=http://<gateway-ip>:11434/gateway/status OLLAMA_GW_STATUS_TIMEOUT_S=2 -- <repo>/ollama-gateway/mcp/.venv/Scripts/ollama-gateway-mcp.exe
 hermes -p code-supervisor mcp add ollama-gateway-status --env OLLAMA_GW_STATUS_URL=http://<gateway-ip>:11434/gateway/status OLLAMA_GW_STATUS_TIMEOUT_S=2 -- <repo>/ollama-gateway/mcp/.venv/Scripts/ollama-gateway-mcp.exe
+hermes -p default config set delegation.inherit_mcp_toolsets true
 hermes -p code-supervisor config set delegation.inherit_mcp_toolsets false
 ```
 
-`<gateway-ip>` and `<repo>` are placeholders.
+`<gateway-ip>` and `<repo>` are placeholders. On Linux or macOS the executable path is `.venv/bin/ollama-gateway-mcp`.
 
 ## Main Use Cases
 
@@ -111,6 +125,43 @@ If you want the full stack:
 4. Apply token-saving rules and Zoo mode setup with [coding-env-setup/](coding-env-setup/).
 
 If you only want the coding workflow improvements, start with `coding-env-setup/`.
+
+## Contributing and tests
+
+Run these from the repo root unless noted.
+
+- **Root tests (stdlib unittest):**
+
+  ```bash
+  python -m unittest discover -s tests -q
+  ```
+
+- **Gateway tests** (`ollama-gateway/`). The `dev` extra in [`ollama-gateway/pyproject.toml`](ollama-gateway/pyproject.toml) pulls in pytest, pytest-asyncio, respx and openai:
+
+  ```powershell
+  cd ollama-gateway
+  python -m pip install -e .[dev]
+  pytest
+  ```
+
+- **MCP plugin tests** (`ollama-gateway/mcp/`). The MCP package has no `dev` extra; its test dependencies are in the `test` extra of [`ollama-gateway/mcp/pyproject.toml`](ollama-gateway/mcp/pyproject.toml):
+
+  ```powershell
+  cd ollama-gateway/mcp
+  python -m pip install -e .[test]
+  pytest
+  ```
+
+- **Zoo mode export check** (read-only; needs bash or WSL, plus `python3`):
+
+  ```bash
+  sh coding-env-setup/zoo-modes-export/validate.sh
+  ```
+
+- **Git hooks and gateway-IP filter** (one-time per clone; see [Gateway IP Privacy](#gateway-ip-privacy)):
+  - [`scripts/setup-git-hooks.sh`](scripts/setup-git-hooks.sh) (POSIX sh) or [`scripts/setup-git-hooks.ps1`](scripts/setup-git-hooks.ps1) (PowerShell) writes `.gateway-ip.local`, configures the `gatewayip` filter and sets `core.hooksPath .githooks`.
+  - [`.githooks/`](.githooks/) holds the `pre-commit` hook, which blocks staged additions containing the raw gateway IP and then chains any hook in `.git/hooks/`.
+  - [`scripts/git-filters/`](scripts/git-filters/) holds the `gateway-ip-clean` and `gateway-ip-smudge` filters that swap the IP with `<gateway-ip>`.
 
 ## Gateway IP Privacy
 

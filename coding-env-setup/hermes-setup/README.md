@@ -22,7 +22,7 @@ Before each change, `code-supervisor` calls `local_model_status`. If `available:
 
 If `qwen-worker` fails with `LOCAL_MODEL_*` or HTTP 423, the supervisor re-sends the same brief plus the partial report to `cloud-worker`.
 
-The supervisor is delegate-only by instruction; it holds the same permissions as the workers.
+The supervisor is delegate-only by instruction. Its toolsets are a superset of the workers' (`file`, `terminal`), plus `delegation`, which the workers do not have.
 
 ```mermaid
 graph TD
@@ -40,9 +40,9 @@ graph TD
 
 - **`ask` write block:** Hermes v1.0.4 has no per-tool deny. `approvals.deny` only matches shell command globs. The `file` toolset gives read and write together. `ask` therefore relies on the "do not edit files" rule in its SOUL.md. This is a decision the user accepted.
 - **423 `LOCAL_MODEL_*` behaviour:** confirmed with a stub that returns the gateway's 423 body. `qwen-worker` makes one request, Hermes reports `HTTP 423 ... LOCAL_MODEL_BUSY` to the supervisor, and the supervisor re-delegates to `cloud-worker`. A real mid-stream gateway 423 was not exercised.
-- **MCP inheritance:** the supervisor gets `local_model_status` from `default`, so `default` must declare the server with `inherit_mcp_toolsets true`. The supervisor sets it `false`, so the workers never get the tool. `default`'s ban on calling it is a SOUL.md rule only. The step 7 fix results were recorded in the rewrite plan (since removed).
+- **MCP inheritance:** the supervisor gets `local_model_status` from `default`, so `default` must declare the server with `inherit_mcp_toolsets true`. The supervisor sets it `false`, so the workers never get the tool. `default`'s ban on calling it is a SOUL.md rule only.
 - **MCP round trip:** MCP tools are deferred, so there is one extra `tool_describe` round trip.
-- **Hermes pin:** v1.0.4 (the revision is in [`verify_hermes_version.py`](verify_hermes_version.py)).
+- **Hermes pin:** v1.0.X (any 1.0.x patch release) (the revision is in [`verify_hermes_version.py`](verify_hermes_version.py)).
 
 ## Files
 

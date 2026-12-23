@@ -1,4 +1,4 @@
-"""Logging setup (M1: basic text/JSON formatter, optional rotating file)."""
+"""Logging setup: text/JSON formatter, optional rotating file."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ class JsonFormatter(logging.Formatter):
             "message": record.getMessage(),
         }
         access = getattr(record, "access", None)
-        if access:  # structured access-log fields (M9)
+        if access:  # structured access-log fields
             data.update(access)
         if record.exc_info:
             data["exc"] = self.formatException(record.exc_info)

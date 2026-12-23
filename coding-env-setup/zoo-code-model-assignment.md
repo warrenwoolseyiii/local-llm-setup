@@ -32,8 +32,6 @@ The old pre-rename `roo-code-settings.json` export no longer exists in this repo
 
 Bindings live in Zoo Code UI state (`modeApiConfigs` in [`zoo-code-settings.json`](zoo-code-settings.json)), not in `.roomodes`. In the export, `code-supervisor` maps to the Coding profile (`17gyzvwebd5`), `qwen-worker` to Local (`qhmual8uqq`) and `cloud-worker` to Simple (`ltx4ng1ttbb`).
 
-> **Stale entry:** `modeApiConfigs.local` still points at `3y0h30yabla`, a profile id that no longer exists in the export (it dates from before the profile rename). It is harmless, but you can remove it from the Zoo UI. No custom mode named `local` is defined in this repo.
-
 ### Auto-retry (manual step)
 
 Turn **off** "auto-retry failed API requests" for the **Local** profile (the one that talks to the gateway). The export has no key for it (it is a UI/global setting), so set it by hand. Otherwise a failed or rejected (`423`) local request is retried against the busy model instead of surfacing to the supervisor, which then can't fall back to `cloud-worker`. The Local profile already sets `consecutiveMistakeLimit: 1`, which helps but does not replace turning auto-retry off.
@@ -60,7 +58,7 @@ graph TD
 
 ### Routing
 
-Before each delegation the supervisor calls the `local_model_status` MCP tool: IDLE (or COLD, which the gateway reports as available by default) → `qwen-worker`; BUSY or UNKNOWN (gateway/Ollama down) → `cloud-worker`. If a `qwen-worker` call is rejected with `423` / `LOCAL_MODEL_*`, the supervisor re-delegates the same brief to `cloud-worker`. Gateway behaviour: [`ollama-gateway/README.md`](../ollama-gateway/README.md) (original design notes: [`PLAN.md`](../ollama-gateway/PLAN.md), partly stale).
+Before each delegation the supervisor calls the `local_model_status` MCP tool: IDLE (or COLD, which the gateway reports as available by default) → `qwen-worker`; BUSY or UNKNOWN (gateway/Ollama down) → `cloud-worker`. If a `qwen-worker` call is rejected with `423` / `LOCAL_MODEL_*`, the supervisor re-delegates the same brief to `cloud-worker`. Gateway behaviour: [`ollama-gateway/README.md`](../ollama-gateway/README.md) (original planning doc, historical: [`archive/PLAN.md`](../ollama-gateway/archive/PLAN.md)).
 
 ### MCP tool registration (manual)
 

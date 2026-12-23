@@ -26,6 +26,8 @@ ollama run <model-name>
 
 VRAM is the primary constraint for model selection. Use `nvidia-smi` to check available VRAM.
 
+> **Data source:** This file gives no source for the tables below. Git records the file's last change as 2026-12-16 (`git log -1 --format=%cs -- ollama-usage/README.md`). The VRAM and quality figures are approximate, community or vendor sourced, and not measured on this host. Verify with `ollama list` and `nvidia-smi` before relying on them.
+
 ### 6 GB VRAM
 
 | Model | Parameters | Quantization | VRAM Usage | Notes |

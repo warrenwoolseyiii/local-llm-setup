@@ -1,8 +1,8 @@
 """Route classification table and Starlette app factory.
 
-M2: every request is passed straight through to Ollama. ``classify`` is a
-minimal static table used only for the unknown-route policy; M3/M4 extend it
-(admin blocking, inference slot). Hook points are marked ``# M3``/``# M4``/``# M5``.
+Requests are passed straight through to Ollama. ``classify`` is a static table
+used for the unknown-route policy, admin blocking and the inference slot.
+Security checks run in ``SecurityMiddleware``; the hook comments below mark where they apply.
 """
 
 from __future__ import annotations
@@ -137,7 +137,7 @@ def create_app(settings: Settings, proxy: UpstreamProxy | None = None) -> Starle
                 return JSONResponse({"error": "not found"}, status_code=404)
             logger.warning("proxying unknown route %s %s", request.method, path)
 
-        # M3: allowlist / API key / admin blocking are done by SecurityMiddleware (outermost);
+        # Allowlist / API key / admin blocking are done by SecurityMiddleware (outermost);
         #     the client IP is available as ``request.state.client_ip``.
         if cls is RouteClass.inference:
             slot: BusySlot = request.app.state.slot

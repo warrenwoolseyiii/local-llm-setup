@@ -1,4 +1,4 @@
-"""The supported Hermes baseline is exact and checked without inference."""
+"""The supported Hermes baseline is any v1.0.x patch and checked without inference."""
 import importlib.util
 import unittest
 from pathlib import Path
@@ -39,11 +39,18 @@ class HermesBaseline(unittest.TestCase):
         gate = load_gate()
         self.assertEqual(gate.assess_version('Hermes Agent v1.0.4\n'), ('version-only', None))
 
+    def test_any_1_0_x_patch_is_accepted(self):
+        gate = load_gate()
+        for report in ('Hermes Agent v1.0.0\n', 'Hermes Agent v1.0.4\n', 'Hermes Agent v1.0.8\n'):
+            with self.subTest(report=report):
+                self.assertEqual(gate.assess_version(report), ('version-only', None))
+
     def test_other_versions_or_malformed_output_are_rejected(self):
         gate = load_gate()
-        for report in ('Hermes Agent v0.23.5', 'Hermes Agent v1.0.1',
+        for report in ('Hermes Agent v0.23.5', 'Hermes Agent v0.9.9', 'Hermes Agent v1.1.0',
+                        'Hermes Agent v1.10.0', 'Hermes Agent v2.0.0',
                         'Hermes Agent v1.0.4-rc1', 'Hermes Agent v1.0.4.1',
-                        'some text mentioning 1.0.4', '', None):
+                        'Hermes Agent v1.0.', 'some text mentioning 1.0.4', '', None):
             with self.subTest(report=report):
                 self.assertEqual(gate.assess_version(report)[0], 'rejected')
 
@@ -85,7 +92,7 @@ class HermesBaseline(unittest.TestCase):
         from contextlib import redirect_stdout, redirect_stderr
         outcomes = [CompletedProcess([], 3, 'Hermes Agent v1.0.4', 'sensitive diagnostic'),
                     CompletedProcess([], 0, '', ''),
-                    CompletedProcess([], 0, 'Hermes Agent v1.0.3 · local deadbeef1234', ''),
+                    CompletedProcess([], 0, 'Hermes Agent v1.1.0 · local deadbeef1234', ''),
                     OSError('sensitive diagnostic')]
         for outcome in outcomes:
             with self.subTest(outcome=type(outcome).__name__), \

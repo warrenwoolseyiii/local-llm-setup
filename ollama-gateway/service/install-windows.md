@@ -50,6 +50,8 @@ Install NSSM (`winget install NSSM.NSSM`), then from an Administrator PowerShell
 
 The script creates service `ollama-gateway` (Automatic - Delayed Start, restart on exit after 5 s, stdout/stderr rotated under `<repo>\ollama-gateway\logs`). Running as your normal user keeps privileges minimal.
 
+> **WARNING: `install-nssm.ps1` exposes the service password.** It passes the account password to `nssm set ... ObjectName` as a command-line argument, so it can appear in process listings and command-history tools while the command runs. Use a low-privilege dedicated account with a password you can rotate, or prefer **Option B (Task Scheduler)**. Do not run this script on a host where other users can inspect processes.
+
 ## Option B: Task Scheduler
 
 From an Administrator PowerShell (needed only to register the task):
@@ -58,7 +60,7 @@ From an Administrator PowerShell (needed only to register the task):
 .\service\install-task.ps1 -User "$env:COMPUTERNAME\<your-user>"
 ```
 
-Registers task `ollama-gateway`: trigger **At startup** (delayed 30 s), run whether logged on or not, restart every 1 minute up to 999 times on failure, no execution time limit. The task is registered with `-LogonType Password`, so it asks for the user's password.
+Registers task `ollama-gateway`: trigger **At startup** (delayed 30 s), restart every 1 minute up to 999 times on failure, no execution time limit, limited run level. The task runs as `-User` ("run whether user is logged on or not"); the script prompts for that account's password via `Get-Credential`.
 
 ## Startup ordering with Tailscale
 

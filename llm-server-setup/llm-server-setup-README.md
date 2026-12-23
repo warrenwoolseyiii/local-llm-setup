@@ -25,7 +25,7 @@ ssh user@server
 nano ~/llm-server-setup/llm-server.conf
 
 # 4. Run the full setup
-sudo ~/llm-server-setup/llm-server-setup.sh --all
+cd ~/llm-server-setup && sudo ./llm-server-setup.sh --all
 ```
 
 > **Note:** The NVIDIA driver phase will prompt for a reboot. After rebooting, re-run
@@ -188,14 +188,14 @@ tailscale status
 
 ## Windows Headless Setup Notes
 
-For Windows machines, see [Windows Ollama sharing guide](windows-ollama-setup.md) and the dedicated [headless 256K guide](windows-ollama-headless-256k.md). Key considerations:
+For Windows machines, see the [Windows Ollama guide](windows-ollama-setup.md), which includes the headless 256K section. Key considerations:
 
-- **Boot/admin procedure**: HKCU Run registry entry or Startup folder for `OllamaHeadlessServer.exe` running as Ollama user before login
-- **Environment variables**: `setx OLLAMA_CONTEXT_LENGTH "262144"`, `FLASH_ATTENTION=1`, `KV_CACHE_TYPE=q8_0`, optional `KEEP_ALIVE 30m`
+- **Startup**: Ollama for Windows runs in the signed-in user session; any pre-login launcher is external to this repo (see the guide's section 5)
+- **Environment variables**: `setx` writes to `HKCU\Environment`, not HKCU Run. Set `OLLAMA_CONTEXT_LENGTH "262144"`, `OLLAMA_FLASH_ATTENTION "1"`, `OLLAMA_KV_CACHE_TYPE "q8_0"`, and optionally `OLLAMA_KEEP_ALIVE "30m"`
 - **Model tuning**: Per-model context limits in Modelfile aliases (e.g., `model-256k`)
-- **VRAM/RAM**: depends on model and context (check `ollama ps`)
+- **VRAM/RAM**: see the VRAM tiers in [ollama-usage](../ollama-usage/README.md#model-selection-by-vram); check `ollama ps`
 - **Remote access**: Ollama stays on `127.0.0.1:11434`; the [gateway](../ollama-gateway/README.md) serves the tailnet
 - **Desktop slider**: Version-dependent GPU memory allocation slider
 - **Client overrides**: `num_ctx` parameter in client requests
-- **Startup conflict**: Check HKCU Run and Startup folder; disable only identified GUI entries reversibly
-- **Rollback**: Rename registry key or remove startup entry to disable
+- **Startup conflict**: Check the HKCU Run key and Startup folder; disable only identified Ollama entries reversibly
+- **Rollback**: Rename the Run value or remove the startup shortcut to disable

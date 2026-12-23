@@ -4,7 +4,7 @@ This checkout is already configured. Open its root as the workspace. These are i
 
 | Client | Files loaded | Check in a fresh session |
 |---|---|---|
-| Zoo Code | `.roo/rules/10-engineering.md` for all modes; `.roo/rules-orchestrator/` for the Orchestrator; `.roomodes` defines two specialists | Reload the window, confirm the two modes appear, and check the child task's mode and provider. See [model assignment](zoo-code-model-assignment.md). |
+| Zoo Code | `.roo/rules/10-engineering.md` for all modes; `.roo/rules-orchestrator/` for the Orchestrator; `.roomodes` defines the code-supervisor and two worker modes | Reload the window, confirm the three modes appear, and check the child task's mode and provider. See [model assignment](zoo-code-model-assignment.md). |
 | Hermes | `.hermes.md` from the project tree; the profile's `SOUL.md` remains separate | Start Hermes in this repository. Ask when to use raw Git output. Project rules do not change delegation depth or enable a terminal. See [roles and routing](hermes-setup/README.md). |
 | GitHub Copilot Chat (VS Code) | `.github/copilot-instructions.md` | Open **Chat: Open Customizations → Instructions** or check the response's references where available. See [Copilot setup](copilot-chat-setup.md). |
 

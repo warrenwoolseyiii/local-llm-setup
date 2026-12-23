@@ -10,7 +10,7 @@ Portable, git-trackable exports of `code-supervisor`, `qwen-worker` and `cloud-w
 
 All three have groups `read, edit, command, mcp`.
 
-**Permission-equality rationale.** Zoo does not let a subtask inherit its parent's permissions: each mode has only its own groups. Other harnesses do inherit, so a supervisor with fewer permissions than its workers could be narrowed, or a worker widened, depending on the harness. Giving the supervisor the same groups as the workers makes delegation behave the same everywhere. `validate.sh` enforces the equality.
+**Permission-equality rationale.** Zoo does not let a subtask inherit its parent's permissions: each mode has only its own groups. Other harnesses do inherit, so a supervisor with fewer permissions than its workers could be narrowed, or a worker widened, depending on the harness. Giving the supervisor the same groups as the workers makes delegation behave the same everywhere. `validate.sh` checks that the supervisor's groups cover each worker's groups and that the supervisor has no group that neither worker has. It does not compare the two workers with each other.
 
 **Delegate-only risk.** Because the supervisor can edit and run commands, "delegate-only" is a behavioural rule (instructions plus a marker that `validate.sh` checks), not a technical block. If the smoke test or a review shows the supervisor editing, tighten the instructions or add an audit.
 
@@ -98,7 +98,7 @@ Profile binding is separate from this export; set in UI after reload. See `../zo
 sh coding-env-setup/zoo-modes-export/validate.sh
 ```
 
-`validate.sh` needs `sh` and `python3` with PyYAML. On Windows run it in WSL (`wsl sh coding-env-setup/zoo-modes-export/validate.sh`) and install PyYAML there (`pip install pyyaml` or `apt install python3-yaml`). The script must keep LF line endings (see `.gitattributes`).
+`validate.sh` needs `sh` and `python3`. PyYAML is optional: without it, the YAML check prints `SKIP` and only verifies that the three slugs appear in the YAML. On Windows run it in WSL (`wsl sh coding-env-setup/zoo-modes-export/validate.sh`); install PyYAML there for the full YAML check (`pip install pyyaml` or `apt install python3-yaml`). The script must keep LF line endings (see `.gitattributes`).
 
 ## Smoke Test (gateway routing)
 

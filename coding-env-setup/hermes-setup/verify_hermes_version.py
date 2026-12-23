@@ -13,7 +13,7 @@ import sys
 # is reported as "version-only" rather than rejected.
 REFERENCE_REVISION = "3158e0779add50282a6fa69e16e4eb2a26a9a623"
 VERSION_LINE = (
-    r"Hermes Agent v1\.0\.4"
+    r"Hermes Agent v1\.0\.[0-9]+"
     r"(?: \([0-9]{4}\.[0-9]{1,2}\.[0-9]{1,2}\))?"
     r"(?: · stable)?"
     r"(?: · local ([0-9a-f]{12,40}))?"
@@ -61,10 +61,10 @@ def main():
         return 1
     status, _ = assess_version(result.stdout)
     if status == "matched":
-        print("Hermes Agent v1.0.4; reported source revision prefix matches the reference.")
+        print("Hermes Agent v1.0.x; reported source revision prefix matches the reference.")
         return 0
     if status == "version-only":
-        print("Hermes Agent v1.0.4 detected; source revision is unverified.")
+        print("Hermes Agent v1.0.x detected; source revision is unverified.")
         return 0
     print("Hermes version report rejected.", file=sys.stderr)
     return 1

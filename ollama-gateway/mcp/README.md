@@ -91,7 +91,7 @@ hermes -p code-supervisor config set delegation.inherit_mcp_toolsets false
 
 `<gateway-ip>` and `<repo>` are placeholders. On Linux or macOS the executable path is `.venv/bin/ollama-gateway-mcp`.
 
-Hermes treats a server with no `trust` key as fully trusted, so no `alwaysAllow` is needed. Hermes MCP tools are deferred, which costs one extra `tool_describe` round trip. The 423 `LOCAL_MODEL_*` behaviour is unverified until live validation.
+Hermes MCP tools are deferred, which costs one extra `tool_describe` round trip. Trust-key and 423 `LOCAL_MODEL_*` behaviour: see [developer setup §14](../../coding-env-setup/hermes-setup/developer-setup.md#14-trust-key-and-423-busy-behaviour).
 
 ## Usage
 

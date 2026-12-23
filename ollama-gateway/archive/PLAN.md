@@ -1,3 +1,9 @@
+> **Archived: historical, superseded by [`../README.md`](../README.md).** This was the original implementation plan (pre-code). The gateway code and its README are the reference. Known errors in this document:
+> - Test filenames in §7, §9 and D9 (e.g. `test_busy_reject.py`, `test_release_cancel.py`, `test_status_state.py`, `test_status_latency.py`, `test_allowlist.py`, `test_routes.py`) were not kept. The real files are in `ollama-gateway/tests/` (see the M4–M9 notes in §7 and §D7 for the mapping).
+> - The cloud-worker profile and model in §12.2 (for example `copilot/claude-sonnet-5.5`) are planning values and may not match the current `zoo-code-settings.json` / `zoo-code-model-assignment.md`.
+> - Milestone status, "plan only" wording and Approved/Removed notes are out of date.
+> - Relative links were adjusted for this location (`archive/`).
+
 # Ollama Gateway: Implementation Plan
 
 An OS-agnostic Python gateway that sits in front of a single-GPU Ollama host on the tailnet. It:
@@ -17,7 +23,7 @@ An OS-agnostic Python gateway that sits in front of a single-GPU Ollama host on 
 
 ## 1. Current state (from repo docs)
 
-| Aspect | Windows dev desktop ([`windows-ollama-setup.md`](../llm-server-setup/windows-ollama-setup.md)) | Linux server ([`llm-server-setup.sh`](../llm-server-setup/llm-server-setup.sh), [`llm-server.conf`](../llm-server-setup/llm-server.conf)) |
+| Aspect | Windows dev desktop ([`windows-ollama-setup.md`](../../llm-server-setup/windows-ollama-setup.md)) | Linux server ([`llm-server-setup.sh`](../../llm-server-setup/llm-server-setup.sh), [`llm-server.conf`](../../llm-server-setup/llm-server.conf)) |
 |---|---|---|
 | Ollama bind | `127.0.0.1:11434` (default) | `OLLAMA_HOST=0.0.0.0:11434` via systemd override |
 | Remote access | `tailscale serve --bg --tcp=11434 tcp://localhost:11434` | Direct access on `tailscale0`, which UFW allows |
@@ -626,7 +632,7 @@ There are two tracks. Gateway milestones (M*) live in `ollama-gateway/`. Harness
 7. **M7: Model awareness.** `models.py` normalization, body model extraction, swap detection (`busy_reason` loading/swapping), `swap_policy` enforcement via the `LOCAL_MODEL_SWAP_DENIED` rejection. Tests extend status and rejection.
 8. **M8: Bind resolution.** `server.host: tailscale` discovery, bind retry, optional loopback second server sharing state, startup warnings for `0.0.0.0`.
 9. **M9: Observability polish.** Structured access log with outcome (`rejected_busy`, etc.), `retry_hint_ms` rolling-duration estimate, counters in the status JSON (served, rejected_busy, swaps, sticky_hits).
-10. **M10: Service + docs.** systemd unit, Windows NSSM/Task Scheduler guide, `ollama-gateway/README.md` (client config for Continue/Zoo/Open WebUI, **supervisor integration from §11**, Zoo auto-retry-off instruction, smoke checklist). Separate doc-only update to [`windows-ollama-setup.md`](../llm-server-setup/windows-ollama-setup.md), [`llm-server.conf`](../llm-server-setup/llm-server.conf), and the [setup README](../llm-server-setup/llm-server-setup-README.md) covering: Ollama on 127.0.0.1, remove `tailscale serve --tcp=11434`, set `OLLAMA_NUM_PARALLEL=1` / `OLLAMA_MAX_LOADED_MODELS=1`, UFW rule for the gateway port.
+10. **M10: Service + docs.** systemd unit, Windows NSSM/Task Scheduler guide, `ollama-gateway/README.md` (client config for Continue/Zoo/Open WebUI, **supervisor integration from §11**, Zoo auto-retry-off instruction, smoke checklist). Separate doc-only update to [`windows-ollama-setup.md`](../../llm-server-setup/windows-ollama-setup.md), [`llm-server.conf`](../../llm-server-setup/llm-server.conf), and the [setup README](../../llm-server-setup/llm-server-setup-README.md) covering: Ollama on 127.0.0.1, remove `tailscale serve --tcp=11434`, set `OLLAMA_NUM_PARALLEL=1` / `OLLAMA_MAX_LOADED_MODELS=1`, UFW rule for the gateway port.
 
 Removed: the old M10 (reservation tokens). See D1 for why it was rejected. The race is handled in core M4 (atomic try-acquire) plus M6 (sticky hold, if approved).
 
@@ -684,7 +690,7 @@ Gateway M10 docs reference H1/H5 for supervisor setup.
 
 ## 11. Supervisor integration
 
-How the `code-supervisor` (see [`code-supervisor-qwen-worker.export.yaml`](../coding-env-setup/zoo-modes-export/code-supervisor-qwen-worker.export.yaml) and [`zoo-code-model-assignment.md`](../coding-env-setup/zoo-code-model-assignment.md)) uses the gateway. The supervisor delegates one chunk at a time with `new_task`. The routing decision is made **once per chunk, right before delegating it**.
+How the `code-supervisor` (see [`code-supervisor-qwen-worker.export.yaml`](../../coding-env-setup/zoo-modes-export/code-supervisor-qwen-worker.export.yaml) and [`zoo-code-model-assignment.md`](../../coding-env-setup/zoo-code-model-assignment.md)) uses the gateway. The supervisor delegates one chunk at a time with `new_task`. The routing decision is made **once per chunk, right before delegating it**.
 
 ### Status call (MCP tool)
 

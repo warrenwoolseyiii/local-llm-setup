@@ -2,7 +2,7 @@
 
 A small Python (Starlette + uvicorn + httpx) reverse proxy in front of a single-GPU Ollama host on a tailnet. It forwards the Ollama (`/api/*`) and OpenAI-compatible (`/v1/*`) APIs unchanged, checks each client IP against an allowlist, and lets **one** inference request run at a time. Any other inference request is **rejected immediately** (HTTP 423 by default); there is no queue. `/gateway/status` reports `IDLE` / `BUSY` / `COLD` / `UNKNOWN` from an in-memory cache, so a supervisor agent can choose local vs cloud without waiting. The point is a fail-fast availability signal: a caller that would have to wait for the local model gets a quick "go to cloud" answer instead.
 
-Original design notes (partly stale, not the reference): [`PLAN.md`](PLAN.md). The MCP status tool lives in [`mcp/`](mcp/README.md).
+This README is the main reference for the gateway. The original planning document is archived at [`archive/PLAN.md`](archive/PLAN.md) (historical, superseded). The MCP status tool lives in [`mcp/`](mcp/README.md).
 
 ## Quick start
 
@@ -153,7 +153,7 @@ YAML file, overridden by environment variables `OLLAMA_GW_<SECTION>__<KEY>` (e.g
 | `clients` | `{}` | IP -> friendly name (status/logs). |
 | `logging.level` | `INFO` | `DEBUG`/`INFO`/`WARNING`/`ERROR`/`CRITICAL`. |
 | `logging.format` | `text` | `text` or `json`. |
-| `logging.file` | `null` | Rotating log file (10 MB x 5). |
+| `logging.file` | `null` | Rotating log file. Fixed at 10 MB x 5 backups (`RotatingFileHandler` in `logging_setup.py`); not configurable. |
 | `logging.access_log` | `true` | `false` suppresses access records only; counters still run. |
 
 Swap policy: the request's `model` is normalized (`:latest` added if no tag) and compared with the loaded model. `allow` lets swaps/loads through; `deny` rejects a real swap (another model loaded) but passes loads from COLD and unknown cache; `allowlist_only` accepts only `models.allowed`. Bodies over 32 MiB are not inspected (forwarded under `allow`, denied otherwise).
@@ -226,3 +226,20 @@ cd ollama-gateway
 ```
 
 Tests use a fake Ollama (`tests/fake_ollama.py`); no real Ollama needed.
+
+## Design notes / deviations from the original plan
+
+The original plan is archived at [`archive/PLAN.md`](archive/PLAN.md). The points below are the ones that differ from it or that the code settles:
+
+- **Bind:** the gateway never falls back to another port (for example 11435) or to `0.0.0.0`. An address-in-use error exits with code 3. The plan's fallback is not implemented, since a silent port change would break clients. Resolution is IPv4 only (100.64.0.0/10) and lives in `bind.py`.
+- **Loopback listener:** `server.also_bind_loopback` runs a second uvicorn server on the same event loop and app, so the lifespan runs once. Signals are handled by the primary server only.
+- **Auth order:** allowlist (403) -> API key (401) -> admin routes (403). Security rejections carry `x-should-retry: false` and `Cache-Control: no-store` but no `X-Gateway-State`, because they are not model-state signals. OpenAI paths get the OpenAI error envelope.
+- **Retry-hint:** `X-Gateway-Retry-Hint-Ms` is the rolling mean of the last 20 `ok` inference durations minus elapsed time, clamped to 1 s-300 s, default 45 s with no history. It is never sent as `Retry-After`.
+- **Sticky hold:** keyed by socket IP. The hold owner's status shows `busy_reason: null`; other callers see `BUSY` / `held`. Expiry notifies the poller so the post-hold state is refreshed promptly.
+- **Access log:** one record per request, logged after the response finishes, so streams log once. Outcomes include `ok`, `rejected_busy`, `rejected_swap`, `forbidden`, `unauthorized`, `upstream_unavailable`, `timeout`, `error`, `disconnect`, `not_found`. A mid-stream failure still shows HTTP 200 in the log; the `outcome` field shows the failure.
+- **Counters:** exposed only in the `counters` block of `/gateway/status` (there is no `/gateway/metrics`). They reset on restart.
+- **Polling:** the poller skips polls only while a request is running, not during a hold. Requests proxied from clients to `/api/ps` do not update the cache; the poller refreshes it.
+- **Model extraction:** malformed JSON or a missing `model` is forwarded unchanged and treated as `inference`. Bodies over 32 MiB are not inspected (forwarded under `allow`, denied otherwise).
+- **Unknown routes:** handled by `routes.py` (`proxy` default, logged at WARN); the plan's `404` option is `security.unknown_routes: deny`.
+- **Not done from the plan:** the `ollama` Python SDK check and the separate test files named in the plan. Tests live in `tests/test_*.py` (for example `test_busy_slot.py`, `test_status.py`, `test_observability.py`, `test_sticky_hold.py`).
+- **Not covered by the code:** a manual smoke checklist and a `/gateway/metrics` endpoint are not in the repo.

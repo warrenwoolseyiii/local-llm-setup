@@ -4,11 +4,11 @@ Step-by-step setup for the Hermes engineering profiles. See [README.md](README.m
 
 Hermes docs: [Profiles](https://hermes-agent.nousresearch.com/docs/user-guide/profiles) · [Delegation](https://hermes-agent.nousresearch.com/docs/user-guide/features/delegation)
 
-All commands below run in **Bash** (Git Bash on Windows) from `coding-env-setup/hermes-setup`.
+Unless a step says otherwise, run commands in **Bash** (Git Bash on Windows) from `coding-env-setup/hermes-setup`. Exceptions: the unit tests in §10 run from the repo root, and `<repo>` in §7 is the repo root.
 
 ## 1. Prerequisites
 
-- Hermes **v1.0.4** installed and on `PATH`.
+- Hermes **v1.0.X (any 1.0.x patch release)** installed and on `PATH`.
 - The Ollama gateway running at `http://<gateway-ip>:11434`.
 - The MCP venv built: `cd ../../ollama-gateway/mcp && python -m venv .venv && .venv/Scripts/python -m pip install -e .` (see [ollama-gateway/mcp/README.md](../../ollama-gateway/mcp/README.md)).
 - The `advanced-delegation` plugin installed and enabled in the relevant profiles. Verify with:
@@ -23,7 +23,7 @@ All commands below run in **Bash** (Git Bash on Windows) from `coding-env-setup/
 python verify_hermes_version.py
 ```
 
-This pins **v1.0.4**. If the CLI reports a revision prefix, it must match the `REFERENCE_REVISION` constant in the script. A version-only success (no revision reported) means the revision is unverified.
+This checks for **v1.0.X (any 1.0.x patch release)**; the reference install is v1.0.8. If the CLI reports a revision prefix, it must match the `REFERENCE_REVISION` constant in the script. A version-only success (no revision reported) means the revision is unverified.
 
 ## 3. Create the profiles
 
@@ -114,6 +114,20 @@ hermes -p cloud-worker tools enable file --platform cli
 hermes -p cloud-worker tools enable terminal --platform cli
 ```
 
+Workers must end with ONLY `file` and `terminal` enabled, and never `delegation`. Disable any extra toolset:
+
+```bash
+hermes -p qwen-worker tools disable delegation --platform cli
+hermes -p cloud-worker tools disable delegation --platform cli
+```
+
+Verify (expected: `file` and `terminal` enabled; `delegation` disabled and nothing else enabled):
+
+```bash
+hermes -p qwen-worker tools list --platform cli
+hermes -p cloud-worker tools list --platform cli
+```
+
 ## 7. MCP (default and code-supervisor; never the workers)
 
 A delegated child gets MCP tools only from its parent, so register the `ollama-gateway-status` MCP server in `default` (so it can pass the tool down) and in `code-supervisor`. Never register it in `qwen-worker` or `cloud-worker`:
@@ -177,12 +191,12 @@ hermes -p code-supervisor delegation config
 hermes -p code-supervisor delegation config --show
 ```
 
-The route structure is defined in [intake-routes.json](intake-routes.json) and the plan's Step 5 results.
+The route structure is defined in [intake-routes.json](intake-routes.json).
 
 ## 10. Verification
 
 ```bash
-# Model and settings check (exit 0; slow, about 130 s with all 7 profiles)
+# Model and settings check (exit 0; slow, roughly two minutes; varies by hardware)
 python profile_models.py --check
 
 # MCP server connects and lists local_model_status
@@ -195,8 +209,8 @@ hermes -p code-supervisor tools list --platform cli
 hermes -p qwen-worker tools list --platform cli
 hermes -p cloud-worker tools list --platform cli
 
-# Unit tests
-python -m unittest discover -s ../../tests -q
+# Unit tests (run from the repo root)
+python -m unittest discover -s tests -q
 ```
 
 ## 11. Smoke test (step 7, live)
@@ -207,7 +221,7 @@ Run after all profiles are configured and the gateway is reachable:
 2. **Gateway BUSY or Ollama stopped** → `code-supervisor` routes to `cloud-worker`.
 3. **Forced 423 mid-task** → re-delegates to `cloud-worker` with the partial report.
 
-> Step 7 results were recorded in the rewrite plan (since removed). The 423 re-delegation was confirmed with a stub; going through `default` currently cannot reach the status tool (see limitations).
+> Step 7 results are archived in [archive/plan-history.md](archive/plan-history.md) (historical, not instructions).
 
 ## 12. Known limitations
 
@@ -218,11 +232,11 @@ Run after all profiles are configured and the gateway is reachable:
 
 ## 13. Restore from backup
 
-Old profiles were copied to `C:/Users/budge/hermes-profile-backup-20261223/` (outside the repo; may hold credentials).
+Old profiles were copied to `C:/Users/<user>/hermes-profile-backup-20261223/` (outside the repo; may hold credentials).
 
 To restore a profile, copy its subfolder back to its home:
 
-- `default` → `<hermes-home>/` (on this machine `C:/Users/budge/AppData/Local/hermes`)
+- `default` → `<hermes-home>/` (on this machine `%LOCALAPPDATA%/hermes`)
 - others → `<hermes-home>/profiles/<name>/`
 
 Stop that profile's gateway first.
@@ -235,3 +249,11 @@ Config backups `config.yaml.bak-step5d` sit next to the edited files for `defaul
 hermes -p code-supervisor plugins disable advanced-delegation
 hermes profile delete NAME   # never delete default
 ```
+
+## 14. Trust key and 423 (busy) behaviour
+
+Referenced from [ollama-gateway/mcp/README.md](../../ollama-gateway/mcp/README.md#using-with-hermes).
+
+- **Trust key:** the `ollama-gateway-status` server has no `trust` key in this setup, so Hermes treats it as fully trusted. Do not add `alwaysAllow` or a trust key to Hermes registrations. The gateway API key, if set, goes in `--env OLLAMA_GW_API_KEY=<key>` (see §7).
+- **423 (busy):** when the local model is busy, the gateway returns HTTP 423 with `LOCAL_MODEL_BUSY`. `qwen-worker` makes one request and fails (no retry, per §8). Hermes returns `status: failed` to the supervisor, which re-delegates the same brief plus the partial report to `cloud-worker`.
+- The 423 path is confirmed with a stub only; a real mid-stream gateway 423 has not been exercised (see §12).
