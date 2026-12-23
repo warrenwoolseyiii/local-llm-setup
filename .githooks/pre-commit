@@ -1,0 +1,37 @@
+#!/bin/sh
+# pre-commit: block staging of raw gateway IP in added lines
+
+TOPLEVEL=$(git rev-parse --show-toplevel 2>/dev/null)
+IP_FILE="$TOPLEVEL/.gateway-ip.local"
+
+# Get added lines from staged diff (lines starting with + but not +++)
+ADDED_LINES=$(git diff --cached -U0 | grep -E '^\+' | grep -vE '^\+\+\+')
+
+if [ -n "$ADDED_LINES" ]; then
+    if [ -f "$IP_FILE" ] && [ -s "$IP_FILE" ]; then
+        IP=$(cat "$IP_FILE" | tr -d '\r\n')
+        if printf '%s\n' "$ADDED_LINES" | grep -qF "$IP"; then
+            FILES=$(git diff --cached --name-only | tr '\n' ' ')
+            echo "ERROR: staged content contains the raw gateway IP."
+            echo "Files with staged changes: $FILES"
+            echo "Run 'sh scripts/setup-git-hooks.sh' and then 'git add --renormalize <file>' to stage through the filter."
+            exit 1
+        fi
+    else
+        # No IP file: check for any Tailscale CGNAT IP (100.64.0.0/10)
+        if printf '%s\n' "$ADDED_LINES" | grep -qE '100\.(6[4-9]|[7-9][0-9]|1[0-1][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}'; then
+            FILES=$(git diff --cached --name-only | tr '\n' ' ')
+            echo "ERROR: staged content contains a Tailscale CGNAT IP (100.64.0.0/10)."
+            echo "Files with staged changes: $FILES"
+            echo "Run 'sh scripts/setup-git-hooks.sh' and then 'git add --renormalize <file>' to stage through the filter."
+            exit 1
+        fi
+    fi
+fi
+
+# Chain any other active hooks in .git/hooks
+GIT_DIR=$(git rev-parse --git-dir 2>/dev/null)
+OTHER_HOOK="$GIT_DIR/hooks/pre-commit"
+if [ -f "$OTHER_HOOK" ] && [ "$OTHER_HOOK" != "$0" ]; then
+    "$OTHER_HOOK" "$@"
+fi

@@ -33,3 +33,4 @@ secrets*
 routing-test/
 
 **.DS_Store
+.gateway-ip.local

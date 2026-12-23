@@ -111,3 +111,25 @@ If you want the full stack:
 4. Apply token-saving rules and Zoo mode setup with [coding-env-setup/](coding-env-setup/).
 
 If you only want the coding workflow improvements, start with `coding-env-setup/`.
+
+## Gateway IP Privacy
+
+The private Tailscale gateway IP is never stored in tracked files. The repo holds the placeholder `<gateway-ip>`; the working copy keeps the real IP so Zoo Code imports keep working.
+
+**How it works:** the `gatewayip` clean filter scrubs the IP on `git add`, and the smudge filter restores it on checkout. The pre-commit hook blocks any commit whose staged additions contain the raw IP (or, without `.gateway-ip.local`, any Tailscale `100.64.0.0/10` address).
+
+**One-time setup per clone:**
+
+```bash
+sh scripts/setup-git-hooks.sh <your-tailscale-ip>
+# or on Windows:
+powershell -File scripts/setup-git-hooks.ps1 <your-tailscale-ip>
+```
+
+This writes `.gateway-ip.local`, sets `filter.gatewayip.*` and `core.hooksPath .githooks`. It is idempotent.
+
+**Fresh clones:** without `.gateway-ip.local` the filters pass content through, so they see `<gateway-ip>` and you must replace it manually (or run setup and re-checkout the files).
+
+**Refreshing after copying a new Zoo Code export:** just `git add` the file; the filter scrubs it. If the hook blocks, run `git add --renormalize <file>`.
+
+**Caveat:** the IP still exists in earlier commit history (not rewritten).

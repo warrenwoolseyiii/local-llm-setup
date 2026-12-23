@@ -1,0 +1,28 @@
+#!/bin/sh
+# gateway-ip-clean: replace gateway IP with <gateway-ip> placeholder
+# Reads stdin, writes stdout.
+
+IP_FILE=""
+TOPLEVEL=$(git rev-parse --show-toplevel 2>/dev/null)
+if [ -n "$TOPLEVEL" ] && [ -f "$TOPLEVEL/.gateway-ip.local" ]; then
+    IP_FILE="$TOPLEVEL/.gateway-ip.local"
+else
+    SCRIPT_DIR=$(dirname "$0")
+    REPO_ROOT=$(dirname "$(dirname "$SCRIPT_DIR")")
+    if [ -f "$REPO_ROOT/.gateway-ip.local" ]; then
+        IP_FILE="$REPO_ROOT/.gateway-ip.local"
+    fi
+fi
+
+if [ -z "$IP_FILE" ] || [ ! -s "$IP_FILE" ]; then
+    cat
+    exit 0
+fi
+
+IP=$(cat "$IP_FILE" | tr -d '\r\n')
+IP_ESCAPED=$(printf '%s' "$IP" | sed 's/\./\\./g')
+
+# Replace IP with <gateway-ip>, with boundary checks:
+# not preceded by a digit, not followed by a digit or dot
+sed -E "s/(^|[^0-9])${IP_ESCAPED}([^0-9.])/\1<gateway-ip>\2/g" | \
+sed -E "s/(^|[^0-9])${IP_ESCAPED}$/\1<gateway-ip>/"

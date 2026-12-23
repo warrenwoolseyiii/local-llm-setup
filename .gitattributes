@@ -1,1 +1,8 @@
 *.sh text eol=lf
+scripts/git-filters/* text eol=lf
+.githooks/* text eol=lf
+coding-env-setup/zoo-code-settings.json filter=gatewayip
+coding-env-setup/zoo-code-model-assignment.md filter=gatewayip
+coding-env-setup/hermes-setup/*.md filter=gatewayip
+coding-env-setup/zoo-modes-export/* filter=gatewayip
+coding-env-setup/zoo-modes-export/orchestrator-route/* filter=gatewayip
